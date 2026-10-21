@@ -13,12 +13,13 @@ public abstract class AbstractFileRepository <ID, E extends Entity<ID>> extends 
     public AbstractFileRepository(Validator<E> validator, String fileName) {
         super(validator);
         this.fileName = fileName;
+        loadData();
     }
 
     public abstract E extractEntity(List<String> attributes);
     public abstract String createEntityAsString(E entity);
 
-    private void loadData() throws FileNotFoundException {
+    private void loadData() {
         try(BufferedReader br = new BufferedReader(new FileReader(fileName))) {
             String line;
             while ((line = br.readLine()) != null) {
