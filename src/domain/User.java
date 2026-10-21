@@ -39,6 +39,10 @@ public class User extends Entity<Long> {
         this.friends = friends;
     }
 
+    public void addFriend(User other){friends.add(other);}
+
+    public void removeFriend(User other) {friends.remove(other);}
+
     @Override
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;

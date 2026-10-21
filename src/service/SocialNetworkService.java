@@ -19,6 +19,7 @@ public class SocialNetworkService implements Service {
     public SocialNetworkService(Repository<Long, User> userRepo, Repository<Tuple<Long, Long>, Friendship> friendshipRepo) {
         this.userRepo = userRepo;
         this.friendshipRepo = friendshipRepo;
+        syncFriends();
     }
 
     /*
@@ -36,21 +37,26 @@ public class SocialNetworkService implements Service {
     public User removeUser(Long id) {
         User user = userRepo.delete(id);
 
-        if (user != null) {
-            List<Tuple<Long, Long>> toDelete = new ArrayList<>();
+        if (user == null) {
+            return null;
+        }
 
-            for (Friendship friendship : friendshipRepo.findAll()) {
-                Long id1 = friendship.getId().getLeft();
-                Long id2 = friendship.getId().getRight();
+        for (User friend : user.getFriends()) {
+            friend.removeFriend(user);
+        }
 
-                if (id1.equals(id) || id2.equals(id)) {
-                    toDelete.add(friendship.getId());
-                }
+        List<Tuple<Long, Long>> toDelete = new ArrayList<>();
+        for (Friendship friendship : friendshipRepo.findAll()) {
+            Long id1 = friendship.getId().getLeft();
+            Long id2 = friendship.getId().getRight();
+
+            if (id1.equals(id) || id2.equals(id)) {
+                toDelete.add(friendship.getId());
             }
+        }
 
-            for (Tuple<Long, Long> tuple : toDelete) {
-                friendshipRepo.delete(tuple);
-            }
+        for (Tuple<Long, Long> tuple : toDelete) {
+            friendshipRepo.delete(tuple);
         }
 
         return user;
@@ -79,6 +85,10 @@ public class SocialNetworkService implements Service {
         if (friendshipRepo.save(friendship) != null) {
             throw new ValidationException("The friendship already exists!");
         }
+
+        if (!u1.getFriends().contains(u2)) u1.addFriend(u2);
+        if (!u2.getFriends().contains(u1)) u2.addFriend(u1);
+
     }
 
     @Override
@@ -86,6 +96,17 @@ public class SocialNetworkService implements Service {
         Friendship removed = friendshipRepo.delete(new Tuple<>(id1,id2));
 
         if(removed==null) throw new ValidationException("Friendship does not exist!");
+
+        Long u1ID = removed.getId().getLeft();
+        Long u2ID = removed.getId().getRight();
+
+        User u1 = userRepo.findOne(u1ID);
+        User u2 = userRepo.findOne(u2ID);
+
+        if(u1!=null && u2!=null){
+            u1.removeFriend(u2);
+            u2.removeFriend(u1);
+        }
     }
 
     @Override
@@ -96,6 +117,27 @@ public class SocialNetworkService implements Service {
     /*
     COMUNITIES
      */
+
+    // helper function
+    private void syncFriends(){
+        Iterable<Friendship> friendships = friendshipRepo.findAll();
+
+        for(Friendship friendship : friendships){
+            Long u1 = friendship.getId().getLeft();
+            Long u2 = friendship.getId().getRight();
+
+            User firstUser = userRepo.findOne(u1);
+            User secondUser = userRepo.findOne(u2);
+
+            if (firstUser != null && secondUser != null) {
+                if (!firstUser.getFriends().contains(secondUser)) firstUser.addFriend(secondUser);
+                if (!secondUser.getFriends().contains(firstUser)) secondUser.addFriend(firstUser);
+            }
+
+        }
+    }
+
+
     @Override
     public int numberOfCommunities() {
         return 0;
