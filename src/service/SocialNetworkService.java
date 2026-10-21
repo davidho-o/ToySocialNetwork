@@ -6,6 +6,8 @@ import domain.User;
 import repository.Repository;
 
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
 
 public class SocialNetworkService implements Service {
 
@@ -42,6 +44,10 @@ public class SocialNetworkService implements Service {
         return null;
     }
 
+    /*
+    USERS
+     */
+
     @Override
     public void addUser(User user) {
         userRepo.save(user);
@@ -49,11 +55,34 @@ public class SocialNetworkService implements Service {
 
     @Override
     public User removeUser(Long id) {
-        return null;
+        if (id == null) {
+            throw new IllegalArgumentException("ID cannot be null!");
+        }
+
+        User user = userRepo.delete(id);
+
+        if (user != null) {
+            List<Tuple<Long, Long>> toDelete = new ArrayList<>();
+
+            for (Friendship friendship : friendshipRepo.findAll()) {
+                Long id1 = friendship.getId().getLeft();
+                Long id2 = friendship.getId().getRight();
+
+                if (id1.equals(id) || id2.equals(id)) {
+                    toDelete.add(friendship.getId());
+                }
+            }
+
+            for (Tuple<Long, Long> tuple : toDelete) {
+                friendshipRepo.delete(tuple);
+            }
+        }
+
+        return user;
     }
 
     @Override
     public Iterable<User> getAllUsers() {
-        return null;
+        return userRepo.findAll();
     }
 }
