@@ -1,7 +1,6 @@
 package domain.validators;
 
 import domain.Friendship;
-import domain.Tuple;
 
 public class FriendshipValidator implements Validator<Friendship>{
     @Override

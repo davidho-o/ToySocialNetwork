@@ -1,7 +1,6 @@
 package service;
 
 import domain.Friendship;
-import domain.Tuple;
 import domain.User;
 import domain.validators.ValidationException;
 import repository.Repository;

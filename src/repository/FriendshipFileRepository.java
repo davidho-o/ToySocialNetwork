@@ -1,8 +1,6 @@
 package repository;
 
-import domain.Entity;
 import domain.Friendship;
-import domain.Tuple;
 import domain.validators.Validator;
 
 import java.time.LocalDateTime;
