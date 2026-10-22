@@ -11,9 +11,9 @@ import java.util.List;
 
 public class UserService {
     private final Repository<Long, User> userRepo;
-    private final Repository<Tuple<Long, Long>, Friendship> friendshipRepo;
+    private final Repository<Long, Friendship> friendshipRepo;
 
-    public UserService(Repository<Long, User> userRepo, Repository<Tuple<Long, Long>, Friendship> friendshipRepo) {
+    public UserService(Repository<Long, User> userRepo, Repository<Long, Friendship> friendshipRepo) {
         this.userRepo = userRepo;
         this.friendshipRepo = friendshipRepo;
     }
@@ -35,18 +35,18 @@ public class UserService {
             friend.removeFriend(user);
         }
 
-        List<Tuple<Long, Long>> toDelete = new ArrayList<>();
+        List<Long> toDelete = new ArrayList<>();
         for (Friendship friendship : friendshipRepo.findAll()) {
-            Long id1 = friendship.getId().getLeft();
-            Long id2 = friendship.getId().getRight();
+            Long id1 = friendship.getIdUser1();
+            Long id2 = friendship.getIdUser2();
 
             if (id1.equals(id) || id2.equals(id)) {
                 toDelete.add(friendship.getId());
             }
         }
 
-        for (Tuple<Long, Long> tuple : toDelete) {
-            friendshipRepo.delete(tuple);
+        for (Long idLong : toDelete) {
+            friendshipRepo.delete(idLong);
         }
 
         return user;

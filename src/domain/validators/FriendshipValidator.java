@@ -12,8 +12,8 @@ public class FriendshipValidator implements Validator<Friendship>{
 
         if(entity!=null && entity.getId() == null) message+="Friendship's ID cannot be null!\n";
         else if (entity!=null){
-            Long id1 = entity.getId().getLeft();
-            Long id2 = entity.getId().getRight();
+            Long id1 = entity.getIdUser1();
+            Long id2 = entity.getIdUser2();
 
             if(id1 == null || id2 == null) message+="Users ID cannot be null!\n";
             else{
