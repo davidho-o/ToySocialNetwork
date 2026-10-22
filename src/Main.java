@@ -1,13 +1,24 @@
-//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
-// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
-void main() {
-    //TIP Press <shortcut actionId="ShowIntentionActions"/> with your caret at the highlighted text
-    // to see how IntelliJ IDEA suggests fixing it.
-    IO.println(String.format("Hello and welcome!"));
+import domain.Friendship;
+import domain.Tuple;
+import domain.User;
+import domain.validators.FriendshipValidator;
+import domain.validators.UserValidator;
+import repository.FriendshipFileRepository;
+import repository.Repository;
+import repository.UserFileRepository;
+import service.SocialNetworkService;
+import ui.ConsoleUI;
 
-    for (int i = 1; i <= 5; i++) {
-        //TIP Press <shortcut actionId="Debug"/> to start debugging your code. We have set one <icon src="AllIcons.Debugger.Db_set_breakpoint"/> breakpoint
-        // for you, but you can always add more by pressing <shortcut actionId="ToggleLineBreakpoint"/>.
-        IO.println("i = " + i);
+public class Main {
+    public static void main(String[] args) {
+        String fileNameUsers = "users.txt";
+        String fileNameFriendships = "friendships.txt";
+
+        Repository<Long, User> userRepo = new UserFileRepository(new UserValidator(), fileNameUsers);
+        Repository<Tuple<Long, Long>, Friendship> friendshipRepo = new FriendshipFileRepository(new FriendshipValidator(), fileNameFriendships);
+
+        SocialNetworkService service = new SocialNetworkService(userRepo, friendshipRepo);
+        ConsoleUI ui = new ConsoleUI(service);
+        ui.run();
     }
 }
