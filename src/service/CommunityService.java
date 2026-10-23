@@ -47,22 +47,31 @@ public class CommunityService {
     private int getLongestPath(List<User> community) {
         int max = 0;
         for (User u : community) {
-            int path = maxDFSPath(u, new HashSet<>());
-            if (path > max) {
-                max = path;
+            int ecc = maxDistanceFrom(u);
+            if (ecc > max) {
+                max = ecc;
             }
         }
         return max;
     }
 
-    private int maxDFSPath(User user, Set<Long> visited) {
-        visited.add(user.getId());
+    private int maxDistanceFrom(User start) {
+        Map<Long, Integer> dist = new HashMap<>();
+        Queue<User> queue = new LinkedList<>();
+
+        dist.put(start.getId(), 0);
+        queue.add(start);
         int max = 0;
-        for (User friend : user.getFriends()) {
-            if (!visited.contains(friend.getId())) {
-                int currentDist = 1 + maxDFSPath(friend, new HashSet<>(visited));
-                if (currentDist > max) {
-                    max = currentDist;
+
+        while (!queue.isEmpty()) {
+            User current = queue.poll();
+            int d = dist.get(current.getId());
+            max = Math.max(max, d);
+
+            for (User friend : current.getFriends()) {
+                if (!dist.containsKey(friend.getId())) {
+                    dist.put(friend.getId(), d + 1);
+                    queue.add(friend);
                 }
             }
         }
@@ -75,19 +84,19 @@ public class CommunityService {
             return Collections.emptyList();
         }
 
-        List<User> mostSocial = new ArrayList<>();
         int maxPath = -1;
+        List<Iterable<User>> result = new ArrayList<>();
 
         for (List<User> community : communities) {
-            int longestPathInComm = getLongestPath(community);
-            if (longestPathInComm > maxPath) {
-                maxPath = longestPathInComm;
-                mostSocial = community;
+            int len = getLongestPath(community);
+            if (len > maxPath) {
+                maxPath = len;
+                result.clear();
+                result.add(community);
+            } else if (len == maxPath) {
+                result.add(community);
             }
         }
-
-        List<Iterable<User>> result = new ArrayList<>();
-        result.add(mostSocial);
         return result;
     }
 }

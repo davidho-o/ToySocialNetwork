@@ -170,7 +170,7 @@ public class ConsoleUI {
     }
 
     private void uiMostSocialCommunity() {
-        System.out.println("\nMost sociable community:");
+        System.out.println("\nMost sociable community/ies:");
         Iterable<Iterable<User>> result = communityService.getMostSocialCommunity();
 
         for (Iterable<User> community : result) {

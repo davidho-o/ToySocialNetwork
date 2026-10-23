@@ -33,3 +33,17 @@ bin/
 users.txt
 friendships.txt
 *.txt
+
+### JAVADOC ###
+*.html
+*.js
+*.woff
+*.woff2
+*.svg
+*.css
+ADDITIONAL_LICENSE_INFO
+ASSEMBLY_EXCEPTION
+dejavufonts.md
+element-list
+LICENSE
+
