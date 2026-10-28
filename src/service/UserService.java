@@ -1,6 +1,7 @@
 package service;
 
 import domain.Friendship;
+import domain.Tuple;
 import domain.User;
 import domain.validators.ValidationException;
 import repository.Repository;
@@ -10,9 +11,9 @@ import java.util.List;
 
 public class UserService {
     private final Repository<Long, User> userRepo;
-    private final Repository<Long, Friendship> friendshipRepo;
+    private final Repository<Tuple<Long, Long>, Friendship> friendshipRepo;
 
-    public UserService(Repository<Long, User> userRepo, Repository<Long, Friendship> friendshipRepo) {
+    public UserService(Repository<Long, User> userRepo, Repository<Tuple<Long, Long>, Friendship> friendshipRepo) {
         this.userRepo = userRepo;
         this.friendshipRepo = friendshipRepo;
     }
@@ -30,22 +31,18 @@ public class UserService {
             return null;
         }
 
-        for (User friend : user.getFriends()) {
-            friend.removeFriend(user);
-        }
-
-        List<Long> toDelete = new ArrayList<>();
+        List<Tuple<Long,Long>> toDelete = new ArrayList<>();
         for (Friendship friendship : friendshipRepo.findAll()) {
-            Long id1 = friendship.getIdUser1();
-            Long id2 = friendship.getIdUser2();
+            Long id1 = friendship.getId().getLeft();
+            Long id2 = friendship.getId().getRight();
 
             if (id1.equals(id) || id2.equals(id)) {
                 toDelete.add(friendship.getId());
             }
         }
 
-        for (Long idLong : toDelete) {
-            friendshipRepo.delete(idLong);
+        for (Tuple<Long,Long> idT: toDelete) {
+            friendshipRepo.delete(idT);
         }
 
         return user;

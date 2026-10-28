@@ -1,5 +1,7 @@
 package service;
 
+import domain.Friendship;
+import domain.Tuple;
 import domain.User;
 import repository.Repository;
 
@@ -7,16 +9,20 @@ import java.util.*;
 
 public class CommunityService {
     private final Repository<Long, User> userRepo;
+    private final Repository<Tuple<Long,Long>, Friendship> friendshipRepo;
 
-    public CommunityService(Repository<Long, User> userRepo) {
+    public CommunityService(Repository<Long, User> userRepo, Repository<Tuple<Long, Long>, Friendship> friendshipRepo) {
         this.userRepo = userRepo;
+        this.friendshipRepo = friendshipRepo;
     }
 
     private void dfs(User user, Set<Long> visited, List<User> community) {
         if (!visited.contains(user.getId())) {
             visited.add(user.getId());
             community.add(user);
-            for (User friend : user.getFriends()) {
+            Map<Long, List<Long>> adj = createAdjancencyList();
+            for (Long friendID : adj.get(user.getId())) {
+                User friend = userRepo.findOne(friendID);
                 if (!visited.contains(friend.getId())) {
                     dfs(friend, visited, community);
                 }
@@ -63,12 +69,15 @@ public class CommunityService {
         queue.add(start);
         int max = 0;
 
+        Map<Long,List<Long>> adj = createAdjancencyList();
+
         while (!queue.isEmpty()) {
             User current = queue.poll();
             int d = dist.get(current.getId());
             max = Math.max(max, d);
 
-            for (User friend : current.getFriends()) {
+            for (Long friendID : adj.get(current.getId())) {
+                User friend = userRepo.findOne(friendID);
                 if (!dist.containsKey(friend.getId())) {
                     dist.put(friend.getId(), d + 1);
                     queue.add(friend);
@@ -78,7 +87,7 @@ public class CommunityService {
         return max;
     }
 
-    public Iterable<Iterable<User>> getMostSocialCommunity() {
+    public Iterable<Iterable<User>> getMostSocialCommunities() {
         List<List<User>> communities = getAllCommunities();
         if (communities.isEmpty()) {
             return Collections.emptyList();
@@ -99,4 +108,20 @@ public class CommunityService {
         }
         return result;
     }
+
+    private Map<Long, List<Long>> createAdjancencyList(){
+        Map<Long, List<Long>> adj = new HashMap<>();
+
+        for(User u: userRepo.findAll()){
+            adj.put(u.getId(),new ArrayList<>());
+        }
+
+        for(Friendship f: friendshipRepo.findAll()){
+            adj.get(f.getId().getLeft()).add(f.getId().getRight());
+            adj.get(f.getId().getRight()).add(f.getId().getLeft());
+        }
+
+        return adj;
+    }
+
 }

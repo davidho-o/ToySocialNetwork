@@ -105,8 +105,7 @@ public class ConsoleUI {
         boolean empty = true;
         for (User u : users) {
             empty = false;
-            System.out.println("ID: " + u.getId() + " | " + u.getFirstName() + " " + u.getLastName() +
-                    " | Friends count: " + u.getFriends().size());
+            System.out.println("ID: " + u.getId() + " | " + u.getFirstName() + " " + u.getLastName());
         }
         if (empty) {
             System.out.println("No users registered.");
@@ -153,8 +152,8 @@ public class ConsoleUI {
         boolean empty = true;
         for (Friendship f : friendships) {
             empty = false;
-            System.out.println("ID: " + f.getId() + " | Friendship between ID " + f.getIdUser1() +
-                    " and ID " + f.getIdUser2() +
+            System.out.println("Friendship between ID " + f.getId().getLeft() +
+                    " and ID " + f.getId().getRight() +
                     " [Created at: " + f.getDate() + "]");
         }
         if (empty) {
@@ -171,7 +170,7 @@ public class ConsoleUI {
 
     private void uiMostSocialCommunity() {
         System.out.println("\nMost sociable community/ies:");
-        Iterable<Iterable<User>> result = communityService.getMostSocialCommunity();
+        Iterable<Iterable<User>> result = communityService.getMostSocialCommunities();
 
         for (Iterable<User> community : result) {
             System.out.print("Members: [ ");

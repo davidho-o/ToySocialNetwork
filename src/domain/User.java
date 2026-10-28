@@ -6,23 +6,16 @@ import java.util.Objects;
 
 public class User extends Entity<Long> {
     private String firstName, lastName;
-    private List<User> friends;
 
     public User(Long id, String firstName, String lastName) {
         super(id);
         this.firstName = firstName;
         this.lastName = lastName;
-        this.friends = new ArrayList<>();
     }
 
     public String getLastName() {
         return lastName;
     }
-
-    public List<User> getFriends() {
-        return friends;
-    }
-
     public String getFirstName() {
         return firstName;
     }
@@ -34,14 +27,6 @@ public class User extends Entity<Long> {
     public void setLastName(String lastName) {
         this.lastName = lastName;
     }
-
-    public void setFriends(List<User> friends) {
-        this.friends = friends;
-    }
-
-    public void addFriend(User other){friends.add(other);}
-
-    public void removeFriend(User other) {friends.remove(other);}
 
     @Override
     public boolean equals(Object o) {
