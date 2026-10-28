@@ -35,6 +35,7 @@ friendships.txt
 *.txt
 
 ### JAVADOC ###
+/webpage/
 *.html
 *.js
 *.woff
@@ -44,6 +45,6 @@ friendships.txt
 ADDITIONAL_LICENSE_INFO
 ASSEMBLY_EXCEPTION
 dejavufonts.md
-element-list
+webpage/element-list
 LICENSE
 
