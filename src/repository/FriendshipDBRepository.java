@@ -11,6 +11,13 @@ public class FriendshipDBRepository implements Repository<Tuple<Long,Long>, Frie
     private String username;
     private String password;
 
+    public FriendshipDBRepository(Validator<Friendship> validator, String url, String user, String password) {
+        this.validator = validator;
+        this.url = url;
+        this.username = user;
+        this.password = password;
+    }
+
     @Override
     public Friendship findOne(Tuple<Long,Long> id) {
         throw new UnsupportedOperationException("Not implemented yet!");

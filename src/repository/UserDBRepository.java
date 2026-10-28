@@ -9,6 +9,13 @@ public class UserDBRepository implements Repository<Long, User>{
     private String username;
     private String password;
 
+    public UserDBRepository(Validator<User> validator, String url, String user, String password) {
+        this.validator = validator;
+        this.url = url;
+        this.username = user;
+        this.password = password;
+    }
+
     @Override
     public User findOne(Long id) {
         throw new UnsupportedOperationException("Not implemented yet!");
