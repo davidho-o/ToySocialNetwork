@@ -30,8 +30,8 @@ bin/
 .DS_Store
 
 ### text files ###
-users.txt
-friendships.txt
+data/users.txt
+data/friendships.txt
 *.txt
 
 ### JAVADOC ###
