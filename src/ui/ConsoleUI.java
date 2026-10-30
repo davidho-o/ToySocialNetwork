@@ -9,12 +9,23 @@ import service.UserService;
 
 import java.util.Scanner;
 
+/**
+ * User Interface class providing a command-line interface (Console UI)
+ * for interacting with the application services (Users, Friendships, and Communities).
+ */
 public class ConsoleUI {
     private final UserService userService;
     private final FriendshipService friendshipService;
     private final CommunityService communityService;
     private final Scanner scanner;
 
+    /**
+     * Instantiates a new Console UI with the required application services.
+     *
+     * @param userService       the service for managing users
+     * @param friendshipService the service for managing friendships
+     * @param communityService  the service for analyzing social communities
+     */
     public ConsoleUI(UserService userService, FriendshipService friendshipService, CommunityService communityService) {
         this.userService = userService;
         this.friendshipService = friendshipService;
@@ -22,6 +33,9 @@ public class ConsoleUI {
         this.scanner = new Scanner(System.in);
     }
 
+    /**
+     * Runs the console application loop, displaying the menu and processing user choices.
+     */
     public void run() {
         while (true) {
             printMenu();
@@ -46,6 +60,9 @@ public class ConsoleUI {
         }
     }
 
+    /**
+     * Prints the main menu options to the console.
+     */
     private void printMenu() {
         System.out.println("\n================ MENU ================");
         System.out.println("1. Add User");
@@ -62,6 +79,9 @@ public class ConsoleUI {
 
     /* USERS */
 
+    /**
+     * Handles user input for adding a new user and invokes the user service.
+     */
     private void uiAddUser() {
         try {
             System.out.print("User ID: ");
@@ -81,6 +101,9 @@ public class ConsoleUI {
         }
     }
 
+    /**
+     * Handles user input for removing an existing user by their ID and invokes the user service.
+     */
     private void uiRemoveUser() {
         try {
             System.out.print("User ID to remove: ");
@@ -99,6 +122,9 @@ public class ConsoleUI {
         }
     }
 
+    /**
+     * Displays all registered users to the console.
+     */
     private void uiPrintAllUsers() {
         System.out.println("\n--- Users List ---");
         Iterable<User> users = userService.getAllUsers();
@@ -114,6 +140,9 @@ public class ConsoleUI {
 
     /* FRIENDSHIPS */
 
+    /**
+     * Handles user input for creating a new friendship between two users and invokes the friendship service.
+     */
     private void uiAddFriendship() {
         try {
             System.out.print("First user ID: ");
@@ -130,6 +159,9 @@ public class ConsoleUI {
         }
     }
 
+    /**
+     * Handles user input for removing an existing friendship between two users and invokes the friendship service.
+     */
     private void uiRemoveFriendship() {
         try {
             System.out.print("First user ID: ");
@@ -146,6 +178,9 @@ public class ConsoleUI {
         }
     }
 
+    /**
+     * Displays all registered friendships to the console.
+     */
     private void uiPrintAllFriendships() {
         System.out.println("\n--- Friendships List ---");
         Iterable<Friendship> friendships = friendshipService.getAllFriendships();
@@ -163,11 +198,17 @@ public class ConsoleUI {
 
     /* COMMUNITIES */
 
+    /**
+     * Computes and prints the total number of connected communities in the network.
+     */
     private void uiNumberOfCommunities() {
         int count = communityService.numberOfCommunities();
         System.out.println("\nTotal number of communities: " + count);
     }
 
+    /**
+     * Computes and prints the most sociable community/ies (having the longest path/diameter).
+     */
     private void uiMostSocialCommunity() {
         System.out.println("\nMost sociable community/ies:");
         Iterable<Iterable<User>> result = communityService.getMostSocialCommunities();
