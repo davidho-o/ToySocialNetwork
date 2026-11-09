@@ -12,30 +12,28 @@ import service.FriendshipService;
 import service.UserService;
 import ui.ConsoleUI;
 
-public class Main {
-    public static void main(String[] args) {
-        RepositoryFactory factory = RepositoryFactory.getInstance();
+void main() {
+    RepositoryFactory factory = RepositoryFactory.getInstance();
 
-        //for lab 4
-        Validator<User> baseUserValidator = new UserValidator();
-        Validator<User> nameLengthRule = user -> {
-            if (user.getFirstName().length() < 2 || user.getLastName().length() < 2) {
-                throw new ValidationException("First and last names must have at least 2 characters!");
-            }
-        };
-        Validator<User> composedValidator = baseUserValidator.andThen(nameLengthRule);
+    //for lab 4
+    Validator<User> baseUserValidator = new UserValidator();
+    Validator<User> nameLengthRule = user -> {
+        if (user.getFirstName().length() < 2 || user.getLastName().length() < 2) {
+            throw new ValidationException("First and last names must have at least 2 characters!");
+        }
+    };
+    Validator<User> composedValidator = baseUserValidator.andThen(nameLengthRule);
 
-        Repository<Long, User> userRepo =
-                factory.createUserRepository(composedValidator);
+    Repository<Long, User> userRepo =
+            factory.createUserRepository(composedValidator);
 
-        Repository<Tuple<Long, Long>, Friendship> friendshipRepo =
-                factory.createFriendshipRepository(new FriendshipValidator());
+    Repository<Tuple<Long, Long>, Friendship> friendshipRepo =
+            factory.createFriendshipRepository(new FriendshipValidator());
 
-        UserService userService = new UserService(userRepo, friendshipRepo);
-        FriendshipService friendshipService = new FriendshipService(userRepo, friendshipRepo);
-        CommunityService communityService = new CommunityService(userRepo, friendshipRepo);
+    UserService userService = new UserService(userRepo, friendshipRepo);
+    FriendshipService friendshipService = new FriendshipService(userRepo, friendshipRepo);
+    CommunityService communityService = new CommunityService(userRepo, friendshipRepo);
 
-        ConsoleUI ui = new ConsoleUI(userService, friendshipService, communityService);
-        ui.run();
-    }
+    ConsoleUI ui = new ConsoleUI(userService, friendshipService, communityService);
+    ui.run();
 }
