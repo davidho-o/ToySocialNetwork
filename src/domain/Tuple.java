@@ -71,7 +71,11 @@ public class Tuple<ID1, ID2> {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         Tuple<?, ?> tuple = (Tuple<?, ?>) o;
-        return Objects.equals(id1, tuple.id1) && Objects.equals(id2, tuple.id2);
+
+        boolean direct = Objects.equals(id1, tuple.id1) && Objects.equals(id2, tuple.id2);
+        boolean invers = Objects.equals(id1, tuple.id2) && Objects.equals(id2, tuple.id1);
+
+        return direct || invers;
     }
 
     /**
@@ -81,6 +85,8 @@ public class Tuple<ID1, ID2> {
      */
     @Override
     public int hashCode() {
-        return Objects.hash(id1, id2);
+        int h1 = (id1 != null) ? id1.hashCode() : 0;
+        int h2 = (id2 != null) ? id2.hashCode() : 0;
+        return h1 + h2;
     }
 }

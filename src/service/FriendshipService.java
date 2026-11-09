@@ -36,27 +36,22 @@ public class FriendshipService {
      *                             or if the friendship already exists
      */
     public void addFriendship(Long id1, Long id2) {
-        User u1 = userRepo.findOne(id1);
-        User u2 = userRepo.findOne(id2);
-
-        if (u1 == null || u2 == null) {
-            throw new ValidationException("One or both users do not exist!");
+        if(id1 == null || id2 == null){
+            throw new IllegalArgumentException("IDs cannot be null!");
         }
 
         if (id1.equals(id2)) {
             throw new ValidationException("A user cannot be friends with themselves!");
         }
 
-        for (Friendship f : friendshipRepo.findAll()) {
-            if ((f.getId().getLeft().equals(id1) && f.getId().getRight().equals(id2)) ||
-                    (f.getId().getLeft().equals(id2) && f.getId().getRight().equals(id1))) {
-                throw new ValidationException("The friendship already exists!");
-            }
-        }
+        userRepo.findOne(id1).orElseThrow(() -> new ValidationException("User with ID " + id1 + " does not exist!"));
+        userRepo.findOne(id2).orElseThrow(() -> new ValidationException("User with ID " + id2 + " does not exist!"));
 
         Friendship friendship = new Friendship(id1, id2, LocalDateTime.now());
-        friendshipRepo.save(friendship);
 
+        friendshipRepo.save(friendship).ifPresent(_->{
+            throw new ValidationException("The friendship already exists!");
+        });
     }
 
     /**
@@ -67,20 +62,12 @@ public class FriendshipService {
      * @throws ValidationException if the friendship between the two users does not exist
      */
     public void removeFriendship(Long id1, Long id2) {
-        Friendship toDelete = null;
-        for (Friendship f : friendshipRepo.findAll()) {
-            if ((f.getId().getLeft().equals(id1) && f.getId().getRight().equals(id2)) ||
-                    (f.getId().getLeft().equals(id2) && f.getId().getRight().equals(id1))) {
-                toDelete = f;
-                break;
-            }
+        if(id1 == null || id2 == null){
+            throw new IllegalArgumentException("IDs cannot be null!");
         }
 
-        if (toDelete == null) {
-            throw new ValidationException("Friendship does not exist!");
-        }
-
-        friendshipRepo.delete(toDelete.getId());
+        friendshipRepo.delete(new Tuple<>(id1,id2))
+                .orElseThrow(()->new ValidationException("Friendship does not exist!"));
     }
 
     /**

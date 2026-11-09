@@ -6,6 +6,8 @@ import domain.User;
 import repository.Repository;
 
 import java.util.*;
+import java.util.stream.Collectors;
+import java.util.stream.StreamSupport;
 
 /**
  * Service class responsible for managing community analysis, social graphs,
@@ -29,22 +31,19 @@ public class CommunityService {
     /**
      * Performs a Depth-First Search (DFS) traversal to find all connected users within a community.
      *
-     * @param user      the current user being visited
+     * @param userID      the current user's id being visited
+     * @param adj the adjacent list to see a nodes friendships
      * @param visited   a set of IDs representing the visited users
-     * @param community the list accumulating users that belong to the current community
+     * @param communityIDs the list accumulating users' id that belong to the current community
      */
-    private void dfs(User user, Set<Long> visited, List<User> community) {
-        if (!visited.contains(user.getId())) {
-            visited.add(user.getId());
-            community.add(user);
-            Map<Long, List<Long>> adj = createAdjancencyList();
-            for (Long friendID : adj.get(user.getId())) {
-                User friend = userRepo.findOne(friendID);
-                if (!visited.contains(friend.getId())) {
-                    dfs(friend, visited, community);
-                }
-            }
-        }
+    private void dfs(Long userID, Map<Long,List<Long>> adj, Set<Long> visited, List<Long> communityIDs) {
+        visited.add(userID);
+        communityIDs.add(userID);
+
+        adj.getOrDefault(userID, Collections.emptyList())
+                .stream()
+                .filter(neighborID -> !visited.contains(neighborID))
+                .forEach(neighborID -> dfs(neighborID,adj,visited,communityIDs));
     }
 
     /**
@@ -53,16 +52,24 @@ public class CommunityService {
      * @return a list of communities, where each community is represented as a list of {@link User} entities
      */
     private List<List<User>> getAllCommunities() {
+        Map<Long,List<Long>> adj = createAdjacencyList();
         Set<Long> visited = new HashSet<>();
         List<List<User>> communities = new ArrayList<>();
 
-        for (User user : userRepo.findAll()) {
-            if (!visited.contains(user.getId())) {
-                List<User> community = new ArrayList<>();
-                dfs(user, visited, community);
-                communities.add(community);
+        adj.keySet().forEach(userID ->{
+            if(!visited.contains(userID)){
+                List<Long> communityIDs = new ArrayList<>();
+                dfs(userID,adj,visited,communityIDs);
+
+                List<User> communityUsers = communityIDs
+                        .stream()
+                        .map(userRepo::findOne)
+                        .flatMap(Optional::stream)
+                        .toList();
+
+                communities.add(communityUsers);
             }
-        }
+        });
 
         return communities;
     }
@@ -73,57 +80,52 @@ public class CommunityService {
      * @return the number of communities
      */
     public int numberOfCommunities() {
-        List<List<User>> communities = getAllCommunities();
-        return communities.size();
+        return getAllCommunities().size();
     }
 
     /**
      * Calculates the longest shortest path (diameter or maximum eccentricity) within a given community.
      *
      * @param community the list of users forming the community
+     * @param adj the adjacent list to see a nodes friendships
      * @return the maximum path length (sociability degree) in the community
      */
-    private int getLongestPath(List<User> community) {
-        int max = 0;
-        for (User u : community) {
-            int ecc = maxDistanceFrom(u);
-            if (ecc > max) {
-                max = ecc;
-            }
-        }
-        return max;
+    private int getLongestPath(List<User> community, Map<Long,List<Long>> adj) {
+        return community.stream()
+                .mapToInt(user -> maxDistanceFrom(user.getId(), adj))
+                .max()
+                .orElse(0);
     }
 
     /**
      * Calculates the maximum distance (eccentricity) from a starting user to any other reachable user
      * in the community using Breadth-First Search (BFS).
      *
-     * @param start the starting user
+     * @param startID the starting user's ID
+     * @param adj the adjacent list to see a nodes friendships
      * @return the maximum distance from the start user
      */
-    private int maxDistanceFrom(User start) {
+    private int maxDistanceFrom(Long startID, Map<Long,List<Long>> adj) {
         Map<Long, Integer> dist = new HashMap<>();
-        Queue<User> queue = new LinkedList<>();
+        Queue<Long> queue = new LinkedList<>();
 
-        dist.put(start.getId(), 0);
-        queue.add(start);
+        dist.put(startID, 0);
+        queue.add(startID);
         int max = 0;
 
-        Map<Long,List<Long>> adj = createAdjancencyList();
-
         while (!queue.isEmpty()) {
-            User current = queue.poll();
-            int d = dist.get(current.getId());
-            max = Math.max(max, d);
+            Long current = queue.poll();
+            int currentDist = dist.get(current);
+            max = Math.max(max, currentDist);
 
-            for (Long friendID : adj.get(current.getId())) {
-                User friend = userRepo.findOne(friendID);
-                if (!dist.containsKey(friend.getId())) {
-                    dist.put(friend.getId(), d + 1);
-                    queue.add(friend);
-                }
-            }
+            adj.getOrDefault(current,Collections.emptyList()).stream()
+                    .filter(neighbor -> !dist.containsKey(neighbor))
+                    .forEach(neighbor -> {
+                        dist.put(neighbor,currentDist+1);
+                        queue.add(neighbor);
+                    });
         }
+
         return max;
     }
 
@@ -138,39 +140,40 @@ public class CommunityService {
             return Collections.emptyList();
         }
 
-        int maxPath = -1;
-        List<Iterable<User>> result = new ArrayList<>();
+        Map<Long,List<Long>> adj = createAdjacencyList();
 
-        for (List<User> community : communities) {
-            int len = getLongestPath(community);
-            if (len > maxPath) {
-                maxPath = len;
-                result.clear();
-                result.add(community);
-            } else if (len == maxPath) {
-                result.add(community);
-            }
-        }
-        return result;
+        int maxDiameter = communities.stream()
+                .mapToInt(c -> getLongestPath(c, adj))
+                .max()
+                .orElse(-1);
+
+        return communities.stream()
+                .filter(c -> getLongestPath(c, adj) == maxDiameter)
+                .collect(Collectors.toList());
     }
 
     /**
      * Creates an adjacency list representing the friendship graph network.
+     * Built using Stream API
      *
      * @return a map where each key is a user ID and the value is a list of their friends' IDs
      */
-    private Map<Long, List<Long>> createAdjancencyList(){
+    private Map<Long, List<Long>> createAdjacencyList(){
         Map<Long, List<Long>> adj = new HashMap<>();
 
-        for(User u: userRepo.findAll()){
-            adj.put(u.getId(),new ArrayList<>());
-        }
+        StreamSupport.stream(userRepo.findAll().spliterator(),false)
+                .forEach(u-> adj.put(u.getId(), new ArrayList<>()));
 
-        for(Friendship f: friendshipRepo.findAll()){
-            adj.get(f.getId().getLeft()).add(f.getId().getRight());
-            adj.get(f.getId().getRight()).add(f.getId().getLeft());
-        }
+        StreamSupport.stream(friendshipRepo.findAll().spliterator(),false)
+                .forEach(f->{
+                    Long u1 = f.getId().getLeft();
+                    Long u2 = f.getId().getRight();
 
+                    if(adj.containsKey(u1) && adj.containsKey(u2)){
+                        adj.get(u1).add(u2);
+                        adj.get(u2).add(u1);
+                    }
+                });
         return adj;
     }
 }
