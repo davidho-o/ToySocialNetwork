@@ -3,6 +3,8 @@ import domain.Tuple;
 import domain.User;
 import domain.validators.FriendshipValidator;
 import domain.validators.UserValidator;
+import domain.validators.ValidationException;
+import domain.validators.Validator;
 import repository.Repository;
 import repository.RepositoryFactory;
 import service.CommunityService;
@@ -14,8 +16,17 @@ public class Main {
     public static void main(String[] args) {
         RepositoryFactory factory = RepositoryFactory.getInstance();
 
+        //for lab 4
+        Validator<User> baseUserValidator = new UserValidator();
+        Validator<User> nameLengthRule = user -> {
+            if (user.getFirstName().length() < 2 || user.getLastName().length() < 2) {
+                throw new ValidationException("First and last names must have at least 2 characters!");
+            }
+        };
+        Validator<User> composedValidator = baseUserValidator.andThen(nameLengthRule);
+
         Repository<Long, User> userRepo =
-                factory.createUserRepository(new UserValidator());
+                factory.createUserRepository(composedValidator);
 
         Repository<Tuple<Long, Long>, Friendship> friendshipRepo =
                 factory.createFriendshipRepository(new FriendshipValidator());
