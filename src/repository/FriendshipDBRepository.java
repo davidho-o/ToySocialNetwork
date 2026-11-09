@@ -5,6 +5,8 @@ import domain.Tuple;
 import domain.User;
 import domain.validators.Validator;
 
+import java.util.Optional;
+
 /**
  * Database repository implementation for managing {@link Friendship} entities
  * using JDBC connection parameters and a {@link Tuple} of Long IDs as identifiers.
@@ -38,7 +40,7 @@ public class FriendshipDBRepository implements Repository<Tuple<Long,Long>, Frie
      * @throws UnsupportedOperationException because the method is not implemented yet
      */
     @Override
-    public Friendship findOne(Tuple<Long,Long> id) {
+    public Optional<Friendship> findOne(Tuple<Long,Long> id) {
         throw new UnsupportedOperationException("Not implemented yet!");
     }
 
@@ -61,7 +63,7 @@ public class FriendshipDBRepository implements Repository<Tuple<Long,Long>, Frie
      * @throws UnsupportedOperationException because the method is not implemented yet
      */
     @Override
-    public Friendship save(Friendship entity) {
+    public Optional<Friendship> save(Friendship entity) {
         throw new UnsupportedOperationException("Not implemented yet!");
     }
 
@@ -73,7 +75,7 @@ public class FriendshipDBRepository implements Repository<Tuple<Long,Long>, Frie
      * @throws UnsupportedOperationException because the method is not implemented yet
      */
     @Override
-    public Friendship delete(Tuple<Long,Long> id) {
+    public Optional<Friendship> delete(Tuple<Long,Long> id) {
         throw new UnsupportedOperationException("Not implemented yet!");
     }
 
@@ -85,7 +87,7 @@ public class FriendshipDBRepository implements Repository<Tuple<Long,Long>, Frie
      * @throws UnsupportedOperationException because the method is not implemented yet
      */
     @Override
-    public Friendship update(Friendship entity) {
+    public Optional<Friendship> update(Friendship entity) {
         throw new UnsupportedOperationException("Not implemented yet!");
     }
 }

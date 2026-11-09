@@ -6,6 +6,7 @@ import domain.validators.ValidationException;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * In-memory implementation of the Repository interface.
@@ -33,14 +34,15 @@ public class InMemoryRepository<ID, E extends Entity<ID>> implements Repository<
      * Finds and returns an entity based on its unique identifier.
      *
      * @param id the id of the entity to be returned, must not be null
-     * @return the entity with the specified id, or null if there is no entity with the given id
+     * @return an Optional containing the entity with the specified id,
+     *          or Optional.empty()
      * @throws IllegalArgumentException if the given id is null
      */
     @Override
-    public E findOne(ID id) {
+    public Optional<E> findOne(ID id) {
         if (id == null)
             throw new IllegalArgumentException("Id must not be null!");
-        return entities.get(id);
+        return Optional.ofNullable(entities.get(id));
     }
 
     /**
@@ -57,13 +59,13 @@ public class InMemoryRepository<ID, E extends Entity<ID>> implements Repository<
      * Saves the given entity in the repository.
      *
      * @param entity the entity to be saved, must not be null
-     * @return null if the given entity is saved successfully,
-     *         otherwise returns the entity (if an entity with the same id already exists)
+     * @return an Optional containing the entity if the entity already exists
+     *         or an Optional.empty() if the saving was done successfully
      * @throws IllegalArgumentException if the given entity is null
      * @throws ValidationException      if the entity is not valid according to the validator
      */
     @Override
-    public E save(E entity) {
+    public Optional<E> save(E entity) {
         if (entity == null) {
             throw new IllegalArgumentException("Entity must be not null!");
         }
@@ -71,38 +73,39 @@ public class InMemoryRepository<ID, E extends Entity<ID>> implements Repository<
         validator.validate(entity);
 
         if (entities.get(entity.getId()) != null) {
-            return entity;
+            return Optional.of(entity); // the entity already exists
         }
 
         entities.put(entity.getId(), entity);
-        return null;
+        return Optional.empty(); // the entity was saved successfully
     }
 
     /**
      * Removes the entity with the specified id from the repository.
      *
      * @param id the id of the entity to be removed, must not be null
-     * @return the removed entity, or null if there is no entity with the given id
+     * @return an Optional containing the removed entity
+     *         or Optional.empty() if the entity doesn't exist
      * @throws IllegalArgumentException if the given id is null
      */
     @Override
-    public E delete(ID id) {
+    public Optional<E> delete(ID id) {
         if (id == null)
             throw new IllegalArgumentException("Id must not be null!");
-        return entities.remove(id);
+        return Optional.ofNullable(entities.remove(id));
     }
 
     /**
      * Updates the given entity in the repository.
      *
      * @param entity the entity to be updated, must not be null
-     * @return null if the entity is updated successfully,
-     *         otherwise returns the entity (if the entity's id does not exist in the repository)
+     * @return Optional.empty() if the entity is updated successfully,
+     *         otherwise returns an Optional containing the entity (if the entity's id does not exist in the repository)
      * @throws IllegalArgumentException if the given entity is null
      * @throws ValidationException      if the entity is not valid according to the validator
      */
     @Override
-    public E update(E entity) {
+    public Optional<E> update(E entity) {
         if (entity == null)
             throw new IllegalArgumentException("Id must not be null!");
 
@@ -110,8 +113,8 @@ public class InMemoryRepository<ID, E extends Entity<ID>> implements Repository<
 
         if (entities.get(entity.getId()) != null) {
             entities.put(entity.getId(), entity);
-            return null;
+            return Optional.empty();
         }
-        return entity;
+        return Optional.of(entity);
     }
 }

@@ -3,6 +3,8 @@ package repository;
 import domain.User;
 import domain.validators.Validator;
 
+import java.util.Optional;
+
 /**
  * Database repository implementation for managing {@link User} entities
  * using JDBC connection parameters.
@@ -36,7 +38,7 @@ public class UserDBRepository implements Repository<Long, User>{
      * @throws UnsupportedOperationException because the method is not implemented yet
      */
     @Override
-    public User findOne(Long id) {
+    public Optional<User> findOne(Long id) {
         throw new UnsupportedOperationException("Not implemented yet!");
     }
 
@@ -59,7 +61,7 @@ public class UserDBRepository implements Repository<Long, User>{
      * @throws UnsupportedOperationException because the method is not implemented yet
      */
     @Override
-    public User save(User entity) {
+    public Optional<User> save(User entity) {
         throw new UnsupportedOperationException("Not implemented yet!");
     }
 
@@ -71,7 +73,7 @@ public class UserDBRepository implements Repository<Long, User>{
      * @throws UnsupportedOperationException because the method is not implemented yet
      */
     @Override
-    public User delete(Long id) {
+    public Optional<User> delete(Long id) {
         throw new UnsupportedOperationException("Not implemented yet!");
     }
 
@@ -83,7 +85,7 @@ public class UserDBRepository implements Repository<Long, User>{
      * @throws UnsupportedOperationException because the method is not implemented yet
      */
     @Override
-    public User update(User entity) {
+    public Optional<User> update(User entity) {
         throw new UnsupportedOperationException("Not implemented yet!");
     }
 }

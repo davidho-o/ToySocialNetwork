@@ -3,53 +3,74 @@ package repository;
 import domain.Entity;
 import domain.validators.ValidationException;
 
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import java.util.stream.StreamSupport;
+
 public interface Repository<ID, E extends Entity<ID>> {
     /**
-     * @param id - the id of the entity to be returned
-     * id must not be null
-     * @return the entity with the specified id
-     * or null - if there is no entity with the given id
-     * @throws IllegalArgumentException
-     * if id is null.
+     * Finds and returns an entity wrapped in an Optional based on its ID.
+     *
+     * @param id the id of the entity to be returned, must not be null
+     * @return an {@code Optional} containing the entity if found, or {@code Optional.empty()} if no entity has the given id
+     * @throws IllegalArgumentException if id is null
      */
-    E findOne(ID id);
+    Optional<E> findOne(ID id);
 
     /**
-     * @return all entities
+     * Return all entities
+     *
+     * @return an Iterable containing all entities
      */
     Iterable<E> findAll();
 
     /**
-     * @param entity
-     * entity must be not null
-     * @return null - if the given entity is saved
-     * otherwise returns the entity (id already exists)
-     * @throws ValidationException
-     * if the entity is not valid
-     * @throws IllegalArgumentException
-     * if the given entity is null.
+     * Saves the given entity.
+     *
+     * @param entity the entity to save, must not be null
+     * @return {@code Optional.empty()} if the entity was successfully saved,
+     * or an {@code Optional} containing the entity if an entity with the same id already exists
+     * @throws ValidationException if the entity is not valid
+     * @throws IllegalArgumentException if the given entity is null
      */
-    E save(E entity);
+    Optional<E> save(E entity);
 
     /**
-     * removes the entity with the specified id
-     * @param id
-     * id must be not null
-     * @return the removed entity or null if there is no entity with the given id
-     * @throws IllegalArgumentException
-     * if the given id is null.
+     * Removes the entity with the specified id.
+     *
+     * @param id the id of the entity to remove, must not be null
+     * @return an {@code Optional} containing the removed entity, or {@code Optional.empty()} if no entity has the given id
+     *@throws IllegalArgumentException if id is null
      */
-    E delete(ID id);
+    Optional<E> delete(ID id);
 
     /**
-     * @param entity
-     * entity must not be null
-     * @return null - if the entity is updated,
-     * otherwise returns the entity - (e.g. id does not exist).
-     * @throws IllegalArgumentException
-     * if the given entity is null.
-     * @throws ValidationException
-     * if the entity is not valid.
+     * Updates the given entity.
+     *
+     * @param entity the entity to update, must not be null
+     * @return {@code Optional.empty()} if the entity was updated successfully,
+     *      or an {@code Optional} containing the entity if the entity's id does not exist
+     * @throws IllegalArgumentException if the given entity is null.
+     * @throws ValidationException if the entity is not valid.
      */
-    E update(E entity);
+    Optional<E> update(E entity);
+
+    /**
+    *  Filters all entities based on a given predicate.
+    *
+    * @param filter the predicate given to filter the entities, must not be null
+    * @return a List of entities that satisfy the predicate
+    * @throws IllegalArgumentException if filter is null
+    *
+     */
+    default List<E> findAll(Predicate<E> filter) {
+        if (filter == null) {
+            throw new IllegalArgumentException("Filter must not be null!");
+        }
+        return StreamSupport.stream(findAll().spliterator(), false)
+                .filter(filter)
+                .collect(Collectors.toList());
+    }
 }
