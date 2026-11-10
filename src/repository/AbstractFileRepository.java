@@ -65,16 +65,19 @@ public abstract class AbstractFileRepository <ID, E extends Entity<ID>> extends 
         //it will be created at the first save
         if(!Files.exists(path)) return;
 
-        try(Stream<String> lines = Files.lines(path)){
-            lines.filter(line->!line.trim().isEmpty())
-                    .forEach(line->{
-                        try{
-                            List<String> attributes = Arrays.asList(line.split(";",-1));
-                            E entity = extractEntity(attributes);
-                            super.save(entity);
-                        }catch(NumberFormatException | IndexOutOfBoundsException | ValidationException |
-                               DateTimeParseException e){
-                            System.err.println("Warning [" + fileName + "]: " + e.getMessage() + " -> Line was ignored.");
+        try{
+            List<String> lines = Files.readAllLines(path);
+            java.util.stream.IntStream.range(0, lines.size())
+                    .forEach(i -> {
+                        String line = lines.get(i);
+                        if (!line.trim().isEmpty()) {
+                            try{
+                                List<String> attributes = Arrays.asList(line.split(";", -1));
+                                E entity = extractEntity(attributes);
+                                super.save(entity);
+                            }catch(NumberFormatException | IndexOutOfBoundsException | ValidationException | java.time.format.DateTimeParseException e){
+                                System.err.println("Warning [Line " + (i + 1) + " from " + fileName + "]: " + e.getMessage() + " -> Line was ignored.");
+                            }
                         }
                     });
         } catch (IOException e) {
