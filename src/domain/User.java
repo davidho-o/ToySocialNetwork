@@ -32,6 +32,14 @@ public class User extends Entity<Long> {
         return lastName;
     }
 
+    @Override
+    public String toString() {
+        return "User{" +
+                "firstName='" + firstName + '\'' +
+                ", lastName='" + lastName + '\'' +
+                '}';
+    }
+
     /**
      * Gets the first name of the user.
      *

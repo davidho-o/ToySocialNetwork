@@ -7,6 +7,7 @@ import domain.validators.ValidationException;
 import domain.validators.Validator;
 import repository.Repository;
 import repository.RepositoryFactory;
+import repository.UsersCriterias;
 import service.CommunityService;
 import service.FriendshipService;
 import service.UserService;
@@ -26,6 +27,10 @@ void main() {
 
     Repository<Long, User> userRepo =
             factory.createUserRepository(composedValidator);
+
+    //for lab 4
+    userRepo.findAll(UsersCriterias.firstNameStartsWith("A"))
+            .forEach(System.out::println);
 
     Repository<Tuple<Long, Long>, Friendship> friendshipRepo =
             factory.createFriendshipRepository(new FriendshipValidator());
