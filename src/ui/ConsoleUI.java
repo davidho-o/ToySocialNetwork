@@ -10,8 +10,10 @@ import service.UserService;
 import java.util.Scanner;
 
 /**
- * User Interface class providing a command-line interface (Console UI)
- * for interacting with the application services (Users, Friendships, and Communities).
+ - User Interface class providing a command-line interface (Console UI)
+
+ - for interacting with the application services (Users, Friendships, and Communities).
+
  */
 public class ConsoleUI {
     private final UserService userService;
@@ -128,13 +130,11 @@ public class ConsoleUI {
     private void uiPrintAllUsers() {
         System.out.println("\n--- Users List ---");
         Iterable<User> users = userService.getAllUsers();
-        boolean empty = true;
-        for (User u : users) {
-            empty = false;
-            System.out.println("ID: " + u.getId() + " | " + u.getFirstName() + " " + u.getLastName());
-        }
-        if (empty) {
+
+        if (!users.iterator().hasNext()) {
             System.out.println("No users registered.");
+        } else {
+            users.forEach(u -> System.out.println("ID: " + u.getId() + " | " + u.getFirstName() + " " + u.getLastName()));
         }
     }
 
@@ -184,15 +184,13 @@ public class ConsoleUI {
     private void uiPrintAllFriendships() {
         System.out.println("\n--- Friendships List ---");
         Iterable<Friendship> friendships = friendshipService.getAllFriendships();
-        boolean empty = true;
-        for (Friendship f : friendships) {
-            empty = false;
-            System.out.println("Friendship between ID " + f.getId().getLeft() +
-                    " and ID " + f.getId().getRight() +
-                    " [Created at: " + f.getDate() + "]");
-        }
-        if (empty) {
+
+        if (!friendships.iterator().hasNext()) {
             System.out.println("No friendships registered.");
+        } else {
+            friendships.forEach(f -> System.out.println("Friendship between ID " + f.getId().getLeft() +
+                    " and ID " + f.getId().getRight() +
+                    " [Created at: " + f.getDate() + "]"));
         }
     }
 
@@ -213,12 +211,10 @@ public class ConsoleUI {
         System.out.println("\nMost sociable community/ies:");
         Iterable<Iterable<User>> result = communityService.getMostSocialCommunities();
 
-        for (Iterable<User> community : result) {
+        result.forEach(community -> {
             System.out.print("Members: [ ");
-            for (User u : community) {
-                System.out.print(u.getFirstName() + " " + u.getLastName() + " (ID: " + u.getId() + ") ");
-            }
+            community.forEach(u -> System.out.print(u.getFirstName() + " " + u.getLastName() + " (ID: " + u.getId() + ") "));
             System.out.println("]");
-        }
+        });
     }
 }
