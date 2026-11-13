@@ -32,6 +32,12 @@ void main() {
     userRepo.findAll(UsersCriterias.firstNameStartsWith("A"))
             .forEach(System.out::println);
 
+    //should show Popescu Ana, but not Popescu Ion
+    userRepo.findAll(
+            UsersCriterias.withLastName("Popescu")
+                    .and(Predicate.not(UsersCriterias.firstNameStartsWith("I"))))
+            .forEach(System.out::println);
+
     Repository<Tuple<Long, Long>, Friendship> friendshipRepo =
             factory.createFriendshipRepository(new FriendshipValidator());
 

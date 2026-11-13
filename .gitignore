@@ -30,9 +30,8 @@ bin/
 .DS_Store
 
 ### text files ###
-data/users.txt
-data/friendships.txt
 *.txt
+!readme.txt
 
 ### JAVADOC ###
 /webpage/
@@ -48,3 +47,13 @@ dejavufonts.md
 webpage/element-list
 LICENSE
 
+# Gradle
+.gradle/
+build/
+
+# IntelliJ
+.idea/
+*.iml
+
+# config cu parola reala
+config.properties
