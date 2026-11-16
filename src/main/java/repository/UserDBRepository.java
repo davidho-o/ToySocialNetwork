@@ -112,7 +112,7 @@ public class UserDBRepository implements Repository<Long, User>{
             PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)){
 
             statement.setString(1,entity.getFirstName());
-            statement.setString(2, entity.getLastName());
+            statement.setString(2,entity.getLastName());
 
             statement.executeUpdate();
 
