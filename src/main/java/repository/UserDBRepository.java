@@ -61,7 +61,7 @@ public class UserDBRepository implements Repository<Long, User>{
                 return Optional.of(extractUser(result));
             }
         }catch (SQLException e){
-            throw new RepositoryException("Couldn't load the user from the database ",e);
+            throw RepositoryException.fromSQLException("load the user", e);
         }
     }
 
@@ -87,7 +87,7 @@ public class UserDBRepository implements Repository<Long, User>{
 
             return users;
         }catch(SQLException e){
-            throw new RepositoryException("Could not load users from the database ", e);
+            throw RepositoryException.fromSQLException("load users", e);
         }
     }
 
@@ -125,7 +125,7 @@ public class UserDBRepository implements Repository<Long, User>{
 
             return Optional.empty();
         }catch (SQLException e){
-            throw new RepositoryException("Couldn't save the user ", e);
+            throw RepositoryException.fromSQLException("save the user", e);
         }
     }
 
@@ -155,7 +155,7 @@ public class UserDBRepository implements Repository<Long, User>{
             }
 
         }catch(SQLException e){
-            throw new RepositoryException("Couldn't delete the user ", e);
+            throw RepositoryException.fromSQLException("delete the user", e);
         }
     }
 
@@ -195,7 +195,7 @@ public class UserDBRepository implements Repository<Long, User>{
             return Optional.empty();
 
         } catch (SQLException e) {
-            throw new RepositoryException("Couldn't update the user", e);
+            throw RepositoryException.fromSQLException("update the user", e);
         }
     }
 

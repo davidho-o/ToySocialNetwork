@@ -60,7 +60,7 @@ public class FriendshipDBRepository implements Repository<Tuple<Long,Long>, Frie
                 return Optional.of(extractFriendship(result));
             }
         }catch(SQLException e){
-            throw new RepositoryException("Couldn't load the friendship from the database ",e);
+            throw RepositoryException.fromSQLException("load the friendship",e);
         }
     }
 
@@ -86,7 +86,7 @@ public class FriendshipDBRepository implements Repository<Tuple<Long,Long>, Frie
 
             return friendships;
         }catch(SQLException e){
-            throw new RepositoryException("Couldn't load friendships from the database ",e);
+            throw RepositoryException.fromSQLException("load friendships",e);
         }
     }
 
@@ -125,7 +125,7 @@ public class FriendshipDBRepository implements Repository<Tuple<Long,Long>, Frie
                 return Optional.empty();
             }
         }catch (SQLException e){
-            throw new RepositoryException("Couldn't save friendship in the database ", e);
+            throw RepositoryException.fromSQLException("save friendship", e);
         }
     }
 
@@ -154,7 +154,7 @@ public class FriendshipDBRepository implements Repository<Tuple<Long,Long>, Frie
                 return Optional.of(extractFriendship(result));
             }
         }catch(SQLException e){
-            throw new RepositoryException("Couldn't delete the friendship from the database ", e);
+            throw RepositoryException.fromSQLException("delete the friendship", e);
         }
     }
 
@@ -191,7 +191,7 @@ public class FriendshipDBRepository implements Repository<Tuple<Long,Long>, Frie
             if (updatedRows == 0) return Optional.of(entity);
             return Optional.empty();
         } catch (SQLException e) {
-            throw new RepositoryException("Couldn't update the friendship in the database", e);
+            throw RepositoryException.fromSQLException("update the friendship", e);
         }
     }
     /**

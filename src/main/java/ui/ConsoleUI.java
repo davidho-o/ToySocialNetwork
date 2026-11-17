@@ -3,6 +3,7 @@ package ui;
 import domain.Friendship;
 import domain.User;
 import domain.validators.ValidationException;
+import repository.RepositoryException;
 import service.CommunityService;
 import service.FriendshipService;
 import service.UserService;
@@ -43,21 +44,24 @@ public class ConsoleUI {
             printMenu();
             System.out.print("Option: ");
             String option = scanner.nextLine().trim();
-
-            switch (option) {
-                case "1" -> uiAddUser();
-                case "2" -> uiRemoveUser();
-                case "3" -> uiAddFriendship();
-                case "4" -> uiRemoveFriendship();
-                case "5" -> uiPrintAllUsers();
-                case "6" -> uiPrintAllFriendships();
-                case "7" -> uiNumberOfCommunities();
-                case "8" -> uiMostSocialCommunity();
-                case "0" -> {
-                    System.out.println("Goodbye!");
-                    return;
+            try{
+                switch (option) {
+                    case "1" -> uiAddUser();
+                    case "2" -> uiRemoveUser();
+                    case "3" -> uiAddFriendship();
+                    case "4" -> uiRemoveFriendship();
+                    case "5" -> uiPrintAllUsers();
+                    case "6" -> uiPrintAllFriendships();
+                    case "7" -> uiNumberOfCommunities();
+                    case "8" -> uiMostSocialCommunity();
+                    case "0" -> {
+                        System.out.println("Goodbye!");
+                        return;
+                    }
+                    default -> System.out.println("Invalid input. Try again.");
                 }
-                default -> System.out.println("Invalid input. Try again.");
+            }catch(RepositoryException e){
+                System.out.println("Error: " + e.getMessage());
             }
         }
     }
