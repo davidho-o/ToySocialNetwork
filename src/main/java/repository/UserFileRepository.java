@@ -18,7 +18,7 @@ public class UserFileRepository extends AbstractFileRepository<Long, User> {
      * @param fileName  the path to the file containing user records
      */
     public UserFileRepository(Validator<User> validator, String fileName) {
-        super(validator, fileName);
+        super(validator, fileName, InMemoryRepository::nextLongId);
     }
 
     /**

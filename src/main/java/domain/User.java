@@ -24,6 +24,16 @@ public class User extends Entity<Long> {
     }
 
     /**
+     * Constructs a new User without an ID. The ID is given later by the repository when the user is saved.
+     *
+     * @param firstName the first name of the user
+     * @param lastName  the last name of the user
+     */
+    public User(String firstName, String lastName) {
+        this(null, firstName, lastName);
+    }
+
+    /**
      * Gets the last name of the user.
      *
      * @return the last name

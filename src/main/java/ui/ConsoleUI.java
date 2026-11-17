@@ -86,18 +86,14 @@ public class ConsoleUI {
      */
     private void uiAddUser() {
         try {
-            System.out.print("User ID: ");
-            Long id = Long.parseLong(scanner.nextLine().trim());
             System.out.print("First name: ");
             String firstName = scanner.nextLine().trim();
             System.out.print("Last name: ");
             String lastName = scanner.nextLine().trim();
 
-            User user = new User(id, firstName, lastName);
+            User user = new User(firstName, lastName);
             userService.addUser(user);
-            System.out.println("User added successfully!");
-        } catch (NumberFormatException e) {
-            System.out.println("ID must be a valid number!");
+            System.out.println("User added successfully! ID: " + user.getId());
         } catch (ValidationException | IllegalArgumentException e) {
             System.out.println("Error: " + e.getMessage());
         }

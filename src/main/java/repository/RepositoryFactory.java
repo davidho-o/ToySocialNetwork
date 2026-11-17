@@ -40,7 +40,7 @@ public class RepositoryFactory {
         }
 
         userRepoCreators = new EnumMap<>(RepositoryType.class);
-        userRepoCreators.put(RepositoryType.MEMORY, InMemoryRepository::new);//calls the constructor
+        userRepoCreators.put(RepositoryType.MEMORY, validator -> new InMemoryRepository<>(validator, InMemoryRepository::nextLongId));
         userRepoCreators.put(RepositoryType.FILE, validator -> {
             String userFile = properties.getProperty("repository.file.users");
             if (userFile == null) throw new RepositoryException("repository.file.users is missing!");

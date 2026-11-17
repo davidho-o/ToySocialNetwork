@@ -7,6 +7,8 @@ import domain.validators.ValidationException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
 
 /**
  * In-memory implementation of the Repository interface.
@@ -19,15 +21,43 @@ public class InMemoryRepository<ID, E extends Entity<ID>> implements Repository<
 
     protected Validator<E> validator;
     protected Map<ID, E> entities;
+    private final Function<Set<ID>, ID> idGenerator;
 
     /**
      * Constructs a new InMemoryRepository with the specified validator.
+     * The entities must come with their own id.
      *
      * @param validator the validator used to validate entities before saving or updating
      */
     public InMemoryRepository(Validator<E> validator) {
+        this(validator, null);
+    }
+
+    /**
+     * Constructs a new InMemoryRepository with the specified validator and id generator.
+     *
+     * @param validator   the validator used to validate entities before saving or updating
+     * @param idGenerator the function that gives a new id, knowing the ids already used,
+     *                    or null if the entities must come with their own id
+     */
+    public InMemoryRepository(Validator<E> validator, Function<Set<ID>, ID> idGenerator) {
         this.validator = validator;
         this.entities = new HashMap<>();
+        this.idGenerator = idGenerator;
+    }
+
+    /**
+     * Gives the next free Long id (the biggest id used so far + 1).
+     * Can be used as an id generator for repositories with Long ids.
+     *
+     * @param ids the ids already used
+     * @return the next free id
+     */
+    public static Long nextLongId(Set<Long> ids) {
+        return ids.stream()
+                .mapToLong(Long::longValue)
+                .max()
+                .orElse(0) + 1;
     }
 
     /**
@@ -57,6 +87,7 @@ public class InMemoryRepository<ID, E extends Entity<ID>> implements Repository<
 
     /**
      * Saves the given entity in the repository.
+     * If the entity doesn't have an id and the repository has an id generator, the entity receives a new id.
      *
      * @param entity the entity to be saved, must not be null
      * @return an Optional containing the entity if the entity already exists
@@ -68,6 +99,10 @@ public class InMemoryRepository<ID, E extends Entity<ID>> implements Repository<
     public Optional<E> save(E entity) {
         if (entity == null) {
             throw new IllegalArgumentException("Entity must be not null!");
+        }
+
+        if (entity.getId() == null && idGenerator != null) {
+            entity.setId(idGenerator.apply(entities.keySet()));
         }
 
         validator.validate(entity);

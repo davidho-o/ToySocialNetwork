@@ -4,7 +4,8 @@ import domain.User;
 
 /**
  * Validator implementation for User entities.
- * Ensures a user has a valid, positive ID and non-empty, properly capitalized first and last names.
+ * Ensures a user has non-empty, properly capitalized first and last names
+ * and, if the user already has an ID, that the ID is positive.
  */
 public class UserValidator implements Validator<User> {
 
@@ -13,15 +14,14 @@ public class UserValidator implements Validator<User> {
      * Accumulates all validation error messages into a single exception.
      *
      * @param user the User entity to be validated
-     * @throws ValidationException if the user's ID is null or less than/equal to zero,
+     * @throws ValidationException if the user's ID is less than/equal to zero,
      *                             or if the first name or last name is invalid
      */
     @Override
     public void validate(User user) throws ValidationException {
         String message = "";
-        if (user.getId() == null) {
-            message += "Id cannot be null!\n";
-        } else if (user.getId() <= 0) {
+
+        if (user.getId() != null && user.getId() <= 0) {
             message += "Id cannot be negative or egual to zero!\n";
         }
 
