@@ -2,6 +2,8 @@ package repository;
 
 import domain.User;
 import domain.validators.Validator;
+import util.paging.Page;
+import util.paging.Pageable;
 
 import java.sql.*;
 import java.util.Optional;
@@ -12,7 +14,7 @@ import java.util.List;
  * Database repository implementation for managing {@link User} entities
  * using JDBC connection parameters.
  */
-public class UserDBRepository implements Repository<Long, User>{
+public class UserDBRepository implements PagingRepository<Long, User>{
     private final Validator<User> validator;
     private final String url;
     private final String username;
@@ -212,5 +214,78 @@ public class UserDBRepository implements Repository<Long, User>{
         String lastName = resultSet.getString("last_name");
 
         return new User(id,firstName,lastName);
+    }
+
+    /**
+     * Counts all the users in the database, using an already open connection.
+     * The connection is not closed by this method.
+     *
+     * @param connection the open connection the query runs on
+     * @return the total number of users, 0 if there are none
+     * @throws SQLException if the query fails
+     */
+    private int count(Connection connection) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM users";
+
+        try (PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet resultSet = statement.executeQuery()
+        ) {
+            resultSet.next();
+            return resultSet.getInt(1);
+        }
+    }
+
+    /**
+     * Loads only the users on the requested page, ordered by id, using an already open connection.
+     * The page is cut in SQL with LIMIT and OFFSET, where the offset is pageNumber * pageSize.
+     * The connection is not closed by this method.
+     *
+     * @param connection the open connection the query runs on
+     * @param pageable   the requested page number and page size
+     * @return the users on the requested page, an empty list if the page is after the last one
+     * @throws SQLException if the query fails
+     */
+    private List<User> findAllOnPage(Connection connection, Pageable pageable) throws SQLException{
+        String sql = "SELECT id, first_name, last_name FROM users ORDER BY id LIMIT ? OFFSET ?";
+
+        try(PreparedStatement statement = connection.prepareStatement(sql)){
+            statement.setInt(1,pageable.getPageSize());
+            statement.setInt(2,pageable.getPageNumber() * pageable.getPageSize());
+
+            List<User> users = new ArrayList<>();
+
+            ResultSet resultSet = statement.executeQuery();
+
+            while(resultSet.next()){
+                users.add(extractUser(resultSet));
+            }
+
+            return users;
+        }
+    }
+
+    /**
+     * Returns the users on the requested page, ordered by id, together with the total number of users.
+     * Both queries run on the same database connection.
+     * A page after the last one is returned as an empty page.
+     *
+     * @param pageable the requested page number and page size, must not be null
+     * @return a {@link Page} with the users on the requested page and the total number of users
+     * @throws IllegalArgumentException if pageable is null
+     * @throws RepositoryException if the database cannot be accessed
+     */
+    @Override
+    public Page<User> findAllOnPage(Pageable pageable) {
+        if(pageable == null) throw new IllegalArgumentException("Pageable cannot be null!");
+
+        try(Connection connection = DriverManager.getConnection(url,username,password)){
+            int total = count(connection);
+
+            List<User> users = findAllOnPage(connection, pageable);
+
+            return new Page<>(users, total);
+        } catch (SQLException e) {
+            throw RepositoryException.fromSQLException("load the page of users", e);
+        }
     }
 }
