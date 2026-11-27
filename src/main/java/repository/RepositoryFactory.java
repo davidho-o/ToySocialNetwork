@@ -95,6 +95,26 @@ public class RepositoryFactory {
     }
 
     /**
+     * Retrieves the number of elements shown on a page, from the "page.size" configuration property.
+     *
+     * @return the page size, always greater than 0
+     * @throws RepositoryException if the "page.size" property is missing, is not a number or is not positive
+     */
+    public int getPageSize() {
+        String pageSizeStr = properties.getProperty("page.size");
+
+        if (pageSizeStr == null) throw new RepositoryException("page.size is missing!");
+
+        try {
+            int pageSize = Integer.parseInt(pageSizeStr.trim());
+            if (pageSize <= 0) throw new RepositoryException("page.size must be greater than 0: " + pageSizeStr);
+            return pageSize;
+        } catch (NumberFormatException e) {
+            throw new RepositoryException("page.size is not a valid number: " + pageSizeStr);
+        }
+    }
+
+    /**
      * Creates and returns a user repository instance depending on the configured repository type
      * (MEMORY, FILE, or DATABASE).
      *

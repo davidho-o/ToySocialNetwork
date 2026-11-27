@@ -34,6 +34,8 @@ void main() {
     FriendshipService friendshipService = new FriendshipService(userRepo, friendshipRepo);
     CommunityService communityService = new CommunityService(userRepo, friendshipRepo);
 
-    ConsoleUI ui = new ConsoleUI(userService, friendshipService, communityService);
+    int pageSize = factory.getPageSize();
+
+    ConsoleUI ui = new ConsoleUI(userService, friendshipService, communityService, pageSize);
     ui.run();
 }

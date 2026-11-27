@@ -7,8 +7,10 @@ import repository.RepositoryException;
 import service.CommunityService;
 import service.FriendshipService;
 import service.UserService;
+import util.paging.Page;
 
 import java.util.Scanner;
+import java.util.function.IntFunction;
 
 /**
  - User Interface class providing a command-line interface (Console UI)
@@ -21,6 +23,7 @@ public class ConsoleUI {
     private final FriendshipService friendshipService;
     private final CommunityService communityService;
     private final Scanner scanner;
+    private final int pageSize;
 
     /**
      * Instantiates a new Console UI with the required application services.
@@ -28,12 +31,14 @@ public class ConsoleUI {
      * @param userService       the service for managing users
      * @param friendshipService the service for managing friendships
      * @param communityService  the service for analyzing social communities
+     * @param pageSize          the number of elements shown on a page, read from the configuration file
      */
-    public ConsoleUI(UserService userService, FriendshipService friendshipService, CommunityService communityService) {
+    public ConsoleUI(UserService userService, FriendshipService friendshipService, CommunityService communityService, int pageSize) {
         this.userService = userService;
         this.friendshipService = friendshipService;
         this.communityService = communityService;
         this.scanner = new Scanner(System.in);
+        this.pageSize = pageSize;
     }
 
     /**
@@ -54,6 +59,8 @@ public class ConsoleUI {
                     case "6" -> uiPrintAllFriendships();
                     case "7" -> uiNumberOfCommunities();
                     case "8" -> uiMostSocialCommunity();
+                    case "9" -> uiBrowseUsers();
+                    case "10" -> uiBrowseFriends();
                     case "0" -> {
                         System.out.println("Goodbye!");
                         return;
@@ -79,6 +86,8 @@ public class ConsoleUI {
         System.out.println("6. Show all Friendships");
         System.out.println("7. No. of communities");
         System.out.println("8. Most sociable community");
+        System.out.println("9. Show Users (page by page)");
+        System.out.println("10. Show friends of a user (page by page)");
         System.out.println("0. Exit");
         System.out.println("=======================================");
     }
@@ -216,5 +225,99 @@ public class ConsoleUI {
             community.forEach(u -> System.out.print(u.getFirstName() + " " + u.getLastName() + " (ID: " + u.getId() + ") "));
             System.out.println("]");
         });
+    }
+
+    /* PAGING */
+
+    /**
+     * Shows the users page by page, letting the user move to the next or previous page.
+     */
+    private void uiBrowseUsers() {
+        try {
+            browsePages("Users", "No users registered.",
+                    pageNumber -> userService.getUsersOnPage(pageNumber, pageSize));
+        } catch (UnsupportedOperationException | IllegalArgumentException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Reads a user ID and shows the friends of that user page by page,
+     * letting the user move to the next or previous page.
+     */
+    private void uiBrowseFriends() {
+        try {
+            System.out.print("User ID: ");
+            Long id = Long.parseLong(scanner.nextLine().trim());
+
+            browsePages("Friends of user with ID " + id, "User with ID " + id + " has no friends.",
+                    pageNumber -> friendshipService.getFriendsOnPage(id, pageNumber, pageSize));
+        } catch (NumberFormatException e) {
+            System.out.println("ID must be a valid number!");
+        } catch (ValidationException | UnsupportedOperationException | IllegalArgumentException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Shows one page at a time and reads navigation commands (n - next, p - previous, q - quit)
+     * until the user goes back to the menu. Every page is requested again from the service,
+     * so the elements and the number of pages are always up to date.
+     *
+     * @param title        the title printed above every page
+     * @param emptyMessage the message printed when there are no elements at all
+     * @param pageLoader   loads the page with the given number (pages are numbered from 0)
+     */
+    private void browsePages(String title, String emptyMessage, IntFunction<Page<User>> pageLoader) {
+        int pageNumber = 0;
+
+        while (true) {
+            Page<User> page = pageLoader.apply(pageNumber);
+            int totalPages = numberOfPages(page.getTotalNumberOfElements());
+
+            if (totalPages == 0) {
+                System.out.println(emptyMessage);
+                return;
+            }
+            if (pageNumber >= totalPages) {
+                // elements were removed in the meantime, so this page no longer exists: go to the new last page
+                pageNumber = totalPages - 1;
+                continue;
+            }
+
+            System.out.println("\n--- " + title + " ---");
+            page.getElementsOnPage().forEach(u ->
+                    System.out.println("ID: " + u.getId() + " | " + u.getFirstName() + " " + u.getLastName()));
+            System.out.println("Page " + (pageNumber + 1) + " of " + totalPages);
+
+            System.out.print("n - next page, p - previous page, q - back to menu: ");
+            String command = scanner.nextLine().trim().toLowerCase();
+
+            switch (command) {
+                case "n" -> {
+                    if (pageNumber + 1 < totalPages) pageNumber++;
+                    else System.out.println("This is the last page.");
+                }
+                case "p" -> {
+                    if (pageNumber > 0) pageNumber--;
+                    else System.out.println("This is the first page.");
+                }
+                case "q" -> {
+                    return;
+                }
+                default -> System.out.println("Invalid command. Use n, p or q.");
+            }
+        }
+    }
+
+    /**
+     * Computes how many pages are needed for the given number of elements, rounding up
+     * (for example 7 elements with 3 on a page need 3 pages).
+     *
+     * @param totalNumberOfElements the total number of elements
+     * @return the number of pages, 0 if there are no elements
+     */
+    private int numberOfPages(int totalNumberOfElements) {
+        return (totalNumberOfElements + pageSize - 1) / pageSize;
     }
 }

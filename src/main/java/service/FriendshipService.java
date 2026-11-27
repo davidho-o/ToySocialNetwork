@@ -4,7 +4,10 @@ import domain.Friendship;
 import domain.Tuple;
 import domain.User;
 import domain.validators.ValidationException;
+import repository.FriendshipPagingRepository;
 import repository.Repository;
+import util.paging.Page;
+import util.paging.Pageable;
 
 import java.time.LocalDateTime;
 
@@ -77,5 +80,35 @@ public class FriendshipService {
      */
     public Iterable<Friendship> getAllFriendships() {
         return friendshipRepo.findAll();
+    }
+
+    /**
+     * Retrieves only the friends of the given user that are on the requested page, ordered by id,
+     * together with the total number of friends of that user.
+     * Paging is available only when the friendships are stored in a database.
+     *
+     * @param userId     the ID of the user whose friends are returned
+     * @param pageNumber the number of the requested page, starting from 0
+     * @param pageSize   the maximum number of friends on a page
+     * @return a {@link Page} with the friends on the requested page and the total number of friends;
+     *         a page after the last one has no friends
+     * @throws IllegalArgumentException      if userId is null, pageNumber is negative or pageSize is not positive
+     * @throws ValidationException           if no user with the given ID exists
+     * @throws UnsupportedOperationException if the friendship repository does not support paging
+     */
+    public Page<User> getFriendsOnPage(Long userId, int pageNumber, int pageSize) {
+        if (userId == null) {
+            throw new IllegalArgumentException("ID cannot be null!");
+        }
+
+        userRepo.findOne(userId).orElseThrow(() -> new ValidationException("User with ID " + userId + " does not exist!"));
+
+        Pageable pageable = new Pageable(pageNumber, pageSize);
+
+        if (!(friendshipRepo instanceof FriendshipPagingRepository pagingRepo)) {
+            throw new UnsupportedOperationException("Paging is only available for the DATABASE repository!");
+        }
+
+        return pagingRepo.findFriendsOnPage(userId, pageable);
     }
 }

@@ -4,7 +4,11 @@ import domain.Friendship;
 import domain.Tuple;
 import domain.User;
 import domain.validators.ValidationException;
+import repository.PagingRepository;
 import repository.Repository;
+import util.paging.Page;
+import util.paging.Pageable;
+
 import java.util.stream.StreamSupport;
 
 /**
@@ -66,6 +70,28 @@ public class UserService {
      */
     public Iterable<User> getAllUsers() {
         return userRepo.findAll();
+    }
+
+    /**
+     * Retrieves only the users on the requested page, ordered by id,
+     * together with the total number of users.
+     * Paging is available only when the users are stored in a database.
+     *
+     * @param pageNumber the number of the requested page, starting from 0
+     * @param pageSize   the maximum number of users on a page
+     * @return a {@link Page} with the users on the requested page and the total number of users;
+     *         a page after the last one has no users
+     * @throws IllegalArgumentException      if pageNumber is negative or pageSize is not positive
+     * @throws UnsupportedOperationException if the user repository does not support paging
+     */
+    public Page<User> getUsersOnPage(int pageNumber, int pageSize) {
+        Pageable pageable = new Pageable(pageNumber, pageSize);
+
+        if (!(userRepo instanceof PagingRepository<Long, User> pagingRepo)) {
+            throw new UnsupportedOperationException("Paging is only available for the DATABASE repository!");
+        }
+
+        return pagingRepo.findAllOnPage(pageable);
     }
 
 }
