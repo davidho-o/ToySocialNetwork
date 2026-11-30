@@ -108,6 +108,32 @@ public class UserService implements Observable<EntityChangeEvent> {
     }
 
     /**
+     * Updates the first and last name of an existing user.
+     * The given user must have the ID of the user to change and the new names.
+     * After the user is updated, the observers are notified with an UPDATE event
+     * that also contains the user as it was before the change.
+     *
+     * @param user the user with the ID of an existing user and the new names
+     * @throws IllegalArgumentException if the user or its ID is null
+     * @throws ValidationException if no user with the given ID exists or the new names are not valid
+     * @throws repository.RepositoryException if the database cannot be accessed
+     */
+    public void updateUser(User user) {
+        if (user == null || user.getId() == null) {
+            throw new IllegalArgumentException("The user and its ID cannot be null!");
+        }
+
+        User oldUser = userRepo.findOne(user.getId())
+                .orElseThrow(() -> new ValidationException("User with ID: " + user.getId() + " does not exist!"));
+
+        userRepo.update(user).ifPresent(notUpdated -> {
+            throw new ValidationException("User with ID: " + notUpdated.getId() + " does not exist!");
+        });
+
+        notifyObservers(new EntityChangeEvent(ChangeEventType.UPDATE, user, oldUser));
+    }
+
+    /**
      * Retrieves all existing users from the repository.
      *
      * @return an iterable collection of all {@link User} entities

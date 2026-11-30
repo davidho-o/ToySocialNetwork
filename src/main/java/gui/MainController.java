@@ -1,23 +1,30 @@
 package gui;
 
 import domain.User;
+import domain.validators.ValidationException;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableView;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Scene;
+import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
+import javafx.stage.Window;
+import repository.RepositoryException;
 import service.FriendshipService;
 import service.UserService;
 import utils.events.EntityChangeEvent;
 import utils.observer.Observer;
 import utils.paging.Page;
 
+import java.io.IOException;
+
 /**
  * Controller of the main window ("main-view.fxml").
- * It shows the users in a table, one page at a time, with buttons for the previous and the next page.
+ * It shows the users in a table, one page at a time, with buttons for the previous and the next page,
+ * and lets the user add, edit (in a separate window) and delete (after a confirmation) users.
  * It receives the services through {@link #setServices(UserService, FriendshipService, int)},
  * uses only the services (never the repositories or SQL), and observes them,
  * so the table and the number of pages are reloaded every time the users or the friendships change.
@@ -162,5 +169,92 @@ public class MainController implements Observer<EntityChangeEvent> {
             currentPage++;
             loadData();
         }
+    }
+
+    /**
+     * Handles the click on the "Add" button: opens the edit window with empty fields, to add a new user.
+     */
+    @FXML
+    private void onAddUser() {
+        showEditWindow(null);
+    }
+
+    /**
+     * Handles the click on the "Edit" button: opens the edit window filled with the user selected in the table.
+     * If no user is selected, a warning is shown instead.
+     */
+    @FXML
+    private void onEditUser() {
+        User selected = usersTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            MessageAlert.showMessage(getWindow(), Alert.AlertType.WARNING, "No user selected",
+                    "Select a user in the table first.");
+            return;
+        }
+        showEditWindow(selected);
+    }
+
+    /**
+     * Handles the click on the "Delete" button: asks for a confirmation and then removes the user
+     * selected in the table, together with their friendships.
+     * If no user is selected, a warning is shown instead; if the user cannot be removed, an error message is shown.
+     */
+    @FXML
+    private void onDeleteUser() {
+        User selected = usersTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            MessageAlert.showMessage(getWindow(), Alert.AlertType.WARNING, "No user selected",
+                    "Select a user in the table first.");
+            return;
+        }
+
+        boolean confirmed = MessageAlert.showConfirmation(getWindow(),
+                "Delete " + selected.getFirstName() + " " + selected.getLastName()
+                        + "? Their friendships will be deleted too.");
+        if (!confirmed) {
+            return;
+        }
+
+        try {
+            userService.removeUser(selected.getId());
+        } catch (ValidationException | RepositoryException | IllegalArgumentException e) {
+            MessageAlert.showErrorMessage(getWindow(), e.getMessage());
+        }
+    }
+
+    /**
+     * Opens the window used to add or edit a user ("edit-user-view.fxml") as a modal window
+     * above the main window, and gives its controller the user service, the new window and the user.
+     * The table is not refreshed here: the user service notifies this controller after the user is saved.
+     *
+     * @param user the user to edit, or null to add a new user
+     */
+    private void showEditWindow(User user) {
+        try {
+            FXMLLoader loader = new FXMLLoader(MainController.class.getResource("edit-user-view.fxml"));
+            Scene scene = new Scene(loader.load());
+
+            Stage dialogStage = new Stage();
+            dialogStage.setTitle(user == null ? "Add user" : "Edit user");
+            dialogStage.initModality(Modality.WINDOW_MODAL);
+            dialogStage.initOwner(getWindow());
+            dialogStage.setScene(scene);
+
+            EditUserController controller = loader.getController();
+            controller.setService(userService, dialogStage, user);
+
+            dialogStage.show();
+        } catch (IOException e) {
+            MessageAlert.showErrorMessage(getWindow(), "The edit window could not be opened: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Returns the main window, used as the owner of the messages and of the edit window.
+     *
+     * @return the window that contains the users table
+     */
+    private Window getWindow() {
+        return usersTable.getScene().getWindow();
     }
 }

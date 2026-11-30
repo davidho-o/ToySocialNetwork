@@ -28,6 +28,12 @@
     </TableView>
 
     <HBox alignment="CENTER" spacing="10">
+        <Button text="Add" onAction="#onAddUser"/>
+        <Button text="Edit" onAction="#onEditUser"/>
+        <Button text="Delete" onAction="#onDeleteUser"/>
+    </HBox>
+
+    <HBox alignment="CENTER" spacing="10">
         <Button fx:id="previousButton" text="Previous" onAction="#onPreviousPage"/>
         <Label fx:id="pageLabel"/>
         <Button fx:id="nextButton" text="Next" onAction="#onNextPage"/>
