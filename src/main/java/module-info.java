@@ -9,5 +9,6 @@ module socialnetwork {
     requires org.postgresql.jdbc;
 
     opens gui to javafx.fxml;
+    opens domain to javafx.base;
     exports gui;
 }
