@@ -15,7 +15,7 @@ import java.util.function.Function;
  * Stores entities in a HashMap.
  *
  * @param <ID> the type of the entity's unique identifier
- * @param <E>  the type of the entity, extending Entity<ID>
+ * @param <E>  the type of the entity, extending {@code Entity<ID>}
  */
 public class InMemoryRepository<ID, E extends Entity<ID>> implements Repository<ID, E> {
 

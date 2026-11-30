@@ -22,7 +22,7 @@ import java.util.stream.StreamSupport;
  * Extends InMemoryRepository to store entities in memory while synchronizing them with a text file.
  *
  * @param <ID> the type of the entity's unique identifier
- * @param <E>  the type of the entity, extending Entity<ID>
+ * @param <E>  the type of the entity, extending {@code Entity<ID>}
  */
 public abstract class AbstractFileRepository <ID, E extends Entity<ID>> extends InMemoryRepository<ID, E>{
 

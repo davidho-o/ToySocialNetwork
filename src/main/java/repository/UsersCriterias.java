@@ -6,7 +6,7 @@ import java.util.function.Predicate;
 
 /**
  * Utilitary class with filtering criterias for users
- * Each static method returns a Predicate<User>
+ * Each static method returns a {@code Predicate<User>}
  */
 public class UsersCriterias {
     //private constructor to prevent instantiating (bcuz it's a utilitary class)
