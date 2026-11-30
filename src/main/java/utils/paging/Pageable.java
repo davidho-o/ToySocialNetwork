@@ -1,4 +1,4 @@
-package util.paging;
+package utils.paging;
 
 /**
  * A request for one page of data: which page is wanted and how many elements a page holds.

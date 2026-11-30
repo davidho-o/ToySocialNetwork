@@ -3,8 +3,8 @@ package repository;
 import domain.Friendship;
 import domain.Tuple;
 import domain.User;
-import util.paging.Page;
-import util.paging.Pageable;
+import utils.paging.Page;
+import utils.paging.Pageable;
 
 /**
  * A {@link Repository} of {@link Friendship} entities that can also return

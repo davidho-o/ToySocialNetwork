@@ -6,18 +6,27 @@ import domain.User;
 import domain.validators.ValidationException;
 import repository.PagingRepository;
 import repository.Repository;
-import util.paging.Page;
-import util.paging.Pageable;
+import utils.events.ChangeEventType;
+import utils.events.EntityChangeEvent;
+import utils.observer.Observable;
+import utils.observer.Observer;
+import utils.paging.Page;
+import utils.paging.Pageable;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.stream.StreamSupport;
 
 /**
  * Service class responsible for managing user business logic,
  * including adding users, removing users and their associated friendships, and retrieving users.
+ * It is {@link Observable}: after every change of the users it notifies its observers
+ * with an {@link EntityChangeEvent}.
  */
-public class UserService {
+public class UserService implements Observable<EntityChangeEvent> {
     private final Repository<Long, User> userRepo;
     private final Repository<Tuple<Long, Long>, Friendship> friendshipRepo;
+    private final List<Observer<EntityChangeEvent>> observers = new ArrayList<>();
 
     /**
      * Instantiates a new User service.
@@ -31,7 +40,38 @@ public class UserService {
     }
 
     /**
+     * Registers an observer, so it is notified after every change of the users.
+     *
+     * @param observer the observer to register
+     */
+    @Override
+    public void addObserver(Observer<EntityChangeEvent> observer) {
+        observers.add(observer);
+    }
+
+    /**
+     * Unregisters an observer, so it is no longer notified.
+     *
+     * @param observer the observer to unregister
+     */
+    @Override
+    public void removeObserver(Observer<EntityChangeEvent> observer) {
+        observers.remove(observer);
+    }
+
+    /**
+     * Sends the given event to all the registered observers.
+     *
+     * @param event the event that describes the change of a user
+     */
+    @Override
+    public void notifyObservers(EntityChangeEvent event) {
+        observers.forEach(observer -> observer.update(event));
+    }
+
+    /**
      * Adds and saves a new user entity to the repository.
+     * After the user is saved, the observers are notified with an ADD event.
      *
      * @param user the user entity to be added
      * @throws ValidationException if a user with the given ID already exists
@@ -40,10 +80,12 @@ public class UserService {
         userRepo.save(user).ifPresent(existing->{
                 throw new ValidationException("User " + existing + " already exists!");
         });
+        notifyObservers(new EntityChangeEvent(ChangeEventType.ADD, user));
     }
 
     /**
      * Removes an existing user by their ID and cleans up all associated friendships connected to them.
+     * After the user is removed, the observers are notified with a DELETE event.
      *
      * @param id the ID of the user to be removed
      * @return the deleted {@link User} entity
@@ -59,6 +101,8 @@ public class UserService {
                 .map(Friendship::getId)
                 .toList()
                 .forEach(friendshipRepo::delete);
+
+        notifyObservers(new EntityChangeEvent(ChangeEventType.DELETE, user));
 
         return user;
     }

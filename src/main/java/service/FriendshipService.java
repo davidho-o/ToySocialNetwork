@@ -6,18 +6,27 @@ import domain.User;
 import domain.validators.ValidationException;
 import repository.FriendshipPagingRepository;
 import repository.Repository;
-import util.paging.Page;
-import util.paging.Pageable;
+import utils.events.ChangeEventType;
+import utils.events.EntityChangeEvent;
+import utils.observer.Observable;
+import utils.observer.Observer;
+import utils.paging.Page;
+import utils.paging.Pageable;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Service class responsible for managing friendship business logic,
  * including adding, removing, and retrieving friendships between users.
+ * It is {@link Observable}: after every change of the friendships it notifies its observers
+ * with an {@link EntityChangeEvent}.
  */
-public class FriendshipService {
+public class FriendshipService implements Observable<EntityChangeEvent> {
     private final Repository<Long, User> userRepo;
     private final Repository<Tuple<Long,Long>, Friendship> friendshipRepo;
+    private final List<Observer<EntityChangeEvent>> observers = new ArrayList<>();
 
     /**
      * Instantiates a new Friendship service.
@@ -31,10 +40,42 @@ public class FriendshipService {
     }
 
     /**
+     * Registers an observer, so it is notified after every change of the friendships.
+     *
+     * @param observer the observer to register
+     */
+    @Override
+    public void addObserver(Observer<EntityChangeEvent> observer) {
+        observers.add(observer);
+    }
+
+    /**
+     * Unregisters an observer, so it is no longer notified.
+     *
+     * @param observer the observer to unregister
+     */
+    @Override
+    public void removeObserver(Observer<EntityChangeEvent> observer) {
+        observers.remove(observer);
+    }
+
+    /**
+     * Sends the given event to all the registered observers.
+     *
+     * @param event the event that describes the change of a friendship
+     */
+    @Override
+    public void notifyObservers(EntityChangeEvent event) {
+        observers.forEach(observer -> observer.update(event));
+    }
+
+    /**
      * Creates and saves a new friendship between two users identified by their IDs.
+     * After the friendship is saved, the observers are notified with an ADD event.
      *
      * @param id1 the ID of the first user
      * @param id2 the ID of the second user
+     * @throws IllegalArgumentException if one of the IDs is null
      * @throws ValidationException if one or both users do not exist, if a user tries to be friends with themselves,
      *                             or if the friendship already exists
      */
@@ -55,13 +96,17 @@ public class FriendshipService {
         friendshipRepo.save(friendship).ifPresent(_->{
             throw new ValidationException("The friendship already exists!");
         });
+
+        notifyObservers(new EntityChangeEvent(ChangeEventType.ADD, friendship));
     }
 
     /**
      * Removes an existing friendship between two users identified by their IDs.
+     * After the friendship is removed, the observers are notified with a DELETE event.
      *
      * @param id1 the ID of the first user
      * @param id2 the ID of the second user
+     * @throws IllegalArgumentException if one of the IDs is null
      * @throws ValidationException if the friendship between the two users does not exist
      */
     public void removeFriendship(Long id1, Long id2) {
@@ -69,8 +114,10 @@ public class FriendshipService {
             throw new IllegalArgumentException("IDs cannot be null!");
         }
 
-        friendshipRepo.delete(new Tuple<>(id1,id2))
+        Friendship deleted = friendshipRepo.delete(new Tuple<>(id1,id2))
                 .orElseThrow(()->new ValidationException("Friendship does not exist!"));
+
+        notifyObservers(new EntityChangeEvent(ChangeEventType.DELETE,deleted));
     }
 
     /**

@@ -4,6 +4,8 @@
 <?import javafx.scene.layout.VBox?>
 
 <VBox xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+      fx:controller="gui.MainController"
       alignment="CENTER" spacing="10" prefWidth="600" prefHeight="400">
     <Label text="Social Network"/>
+    <Label fx:id="infoLabel"/>
 </VBox>

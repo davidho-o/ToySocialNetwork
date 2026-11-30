@@ -4,6 +4,7 @@ import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
+import service.ServiceFactory;
 
 import java.io.IOException;
 
@@ -13,7 +14,6 @@ import java.io.IOException;
  * and calls {@link #start(Stage)} to open the main window of the social network.
  */
 public class StartApplication extends Application {
-
     /**
      * Creates the application object. It is called by JavaFX (through reflection)
      * when the application starts, so it must stay public and without parameters.
@@ -30,8 +30,17 @@ public class StartApplication extends Application {
      */
     @Override
     public void start(Stage stage) throws IOException {
+        ServiceFactory services = ServiceFactory.getInstance();
+
         FXMLLoader loader = new FXMLLoader(StartApplication.class.getResource("main-view.fxml"));
-        stage.setScene(new Scene(loader.load()));
+        Scene scene = new Scene(loader.load());
+
+        MainController controller = loader.getController();
+        controller.setServices(services.getUserService(),
+                services.getFriendshipService(),
+                services.getPageSize());
+
+        stage.setScene(scene);
         stage.setTitle("Social Network");
         stage.show();
     }

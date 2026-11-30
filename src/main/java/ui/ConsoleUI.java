@@ -7,7 +7,7 @@ import repository.RepositoryException;
 import service.CommunityService;
 import service.FriendshipService;
 import service.UserService;
-import util.paging.Page;
+import utils.paging.Page;
 
 import java.util.Scanner;
 import java.util.function.IntFunction;

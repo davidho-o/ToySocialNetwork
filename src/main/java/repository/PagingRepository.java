@@ -1,8 +1,8 @@
 package repository;
 
 import domain.Entity;
-import util.paging.Pageable;
-import util.paging.Page;
+import utils.paging.Pageable;
+import utils.paging.Page;
 
 /**
  * A {@link Repository} that can also return its entities one page at a time,

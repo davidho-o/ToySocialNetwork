@@ -2,8 +2,8 @@ package repository;
 
 import domain.User;
 import domain.validators.Validator;
-import util.paging.Page;
-import util.paging.Pageable;
+import utils.paging.Page;
+import utils.paging.Pageable;
 
 import java.sql.*;
 import java.util.Optional;
