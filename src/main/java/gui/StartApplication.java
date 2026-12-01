@@ -22,7 +22,8 @@ public class StartApplication extends Application {
     }
 
     /**
-     * Loads the main window from the "main-view.fxml" file and shows it.
+     * Builds the services through {@link ServiceFactory}, loads the main window from the "main-view.fxml" file,
+     * gives the services to its controller and shows the window.
      * Called by JavaFX after the application object is created.
      *
      * @param stage the main window of the application, created by JavaFX
@@ -37,7 +38,7 @@ public class StartApplication extends Application {
 
         MainController controller = loader.getController();
         controller.setServices(services.getUserService(),
-                services.getFriendshipService(),
+                services.getFriendshipService(), services.getFriendRequestService(),
                 services.getPageSize());
 
         stage.setScene(scene);

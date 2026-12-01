@@ -1,10 +1,6 @@
 package service;
 
-import domain.FriendRequest;
-import domain.Friendship;
-import domain.StatusRequest;
-import domain.Tuple;
-import domain.User;
+import domain.*;
 import domain.validators.ValidationException;
 import repository.Repository;
 import utils.events.ChangeEventType;
@@ -13,6 +9,7 @@ import utils.observer.Observable;
 import utils.observer.Observer;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -29,6 +26,8 @@ public class FriendRequestService implements Observable<EntityChangeEvent> {
     private final Repository<Long, User> userRepo;
     private final Repository<Tuple<Long, Long>, Friendship> friendshipRepo;
     private final List<Observer<EntityChangeEvent>> observers = new ArrayList<>();
+    /** The format of the dates shown for the friend requests, for example "01.12.2026 14:05". */
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
 
     /**
      * Creates the service. It must receive the same user and friendship repositories
@@ -159,6 +158,37 @@ public class FriendRequestService implements Observable<EntityChangeEvent> {
             throw new IllegalArgumentException("ID cannot be null!");
         }
         return requestRepo.findAll(r -> r.getTo().equals(userId));
+    }
+
+    /**
+     * Returns the friend requests received by a user, prepared for being shown in a table:
+     * every request is turned into a {@link FriendRequestDTO} with the sender's name and the formatted date.
+     *
+     * @param userId the ID of the user
+     * @return the received requests, with any status, ordered as the repository returns them
+     * @throws IllegalArgumentException if the ID is null
+     * @throws repository.RepositoryException if the database cannot be accessed
+     */
+    public List<FriendRequestDTO> getReceivedRequestDTOs(Long userId) {
+        return getReceivedRequests(userId).stream()
+                .map(this::toDTO)
+                .toList();
+    }
+
+    /**
+     * Turns a friend request into the object shown in the table of received requests.
+     * The sender's ID is replaced with their first and last name, and the date is formatted as "dd.MM.yyyy HH:mm"
+     * (an empty text if the request has no date, as in the memory repository).
+     *
+     * @param request the request to convert
+     * @return the request as a {@link FriendRequestDTO}
+     */
+    private FriendRequestDTO toDTO(FriendRequest request) {
+        String fromName = userRepo.findOne(request.getFrom())
+                .map(user -> user.getFirstName() + " " + user.getLastName())
+                .orElse("(deleted user)");
+        String date = request.getDate() == null ? "" : request.getDate().format(DATE_FORMAT);
+        return new FriendRequestDTO(request.getId(), fromName, date, request.getStatus());
     }
 
     /**

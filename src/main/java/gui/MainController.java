@@ -20,14 +20,20 @@ import utils.observer.Observer;
 import utils.paging.Page;
 
 import java.io.IOException;
+import domain.FriendRequestDTO;
+import domain.StatusRequest;
+import service.FriendRequestService;
 
 /**
  * Controller of the main window ("main-view.fxml").
- * It shows the users in a table, one page at a time, with buttons for the previous and the next page,
+ * On the left it shows the users in a table, one page at a time, with buttons for the previous and the next page,
  * and lets the user add, edit (in a separate window) and delete (after a confirmation) users.
- * It receives the services through {@link #setServices(UserService, FriendshipService, int)},
+ * The user selected in the table is the current user: on the right, the window shows the friends
+ * of the current user (one page at a time) and the friend requests they received, which can be accepted
+ * or rejected, and lets the current user send a friend request (in a separate window).
+ * It receives the services through {@link #setServices(UserService, FriendshipService,FriendRequestService, int)},
  * uses only the services (never the repositories or SQL), and observes them,
- * so the table and the number of pages are reloaded every time the users or the friendships change.
+ * so everything shown is reloaded every time the users, the friendships or the friend requests change.
  */
 public class MainController implements Observer<EntityChangeEvent> {
 
@@ -47,6 +53,28 @@ public class MainController implements Observer<EntityChangeEvent> {
     private Button previousButton;
     @FXML
     private Button nextButton;
+    @FXML
+    private Label currentUserLabel;
+    @FXML
+    private TableView<User> friendsTable;
+    @FXML
+    private TableColumn<User, String> friendFirstNameColumn;
+    @FXML
+    private TableColumn<User, String> friendLastNameColumn;
+    @FXML
+    private Label friendsPageLabel;
+    @FXML
+    private Button previousFriendsButton;
+    @FXML
+    private Button nextFriendsButton;
+    @FXML
+    private TableView<FriendRequestDTO> requestsTable;
+    @FXML
+    private TableColumn<FriendRequestDTO, String> requestFromColumn;
+    @FXML
+    private TableColumn<FriendRequestDTO, String> requestDateColumn;
+    @FXML
+    private TableColumn<FriendRequestDTO, StatusRequest> requestStatusColumn;
 
     private final ObservableList<User> usersModel = FXCollections.observableArrayList();
     private int currentPage = 0;
@@ -56,39 +84,54 @@ public class MainController implements Observer<EntityChangeEvent> {
     private FriendshipService friendshipService;
     private int pageSize;
 
+    private final ObservableList<User> friendsModel = FXCollections.observableArrayList();
+    private final ObservableList<FriendRequestDTO> requestsModel = FXCollections.observableArrayList();
+    private User currentUser = null;
+    private int friendsPage = 0;
+    private int friendsTotalPages = 0;
+
+    private FriendRequestService friendRequestService;
+
     /**
      * Creates the controller. It is called by the FXMLLoader (through reflection)
      * when "main-view.fxml" is loaded, so it must stay public and without parameters.
-     * The services are given later, through {@link #setServices(UserService, FriendshipService, int)}.
+     * The services are given later, through {@link #setServices(UserService, FriendshipService,FriendRequestService, int)}.
      */
     public MainController() {
     }
 
     /**
      * Gives the controller the services it works with, registers the controller as an observer
-     * of both services and loads the data shown in the window for the first time.
+     * of all three services and loads the data shown in the window for the first time
+     * (no user is selected yet, so the right side only asks for a selection).
      * Must be called after the FXML file is loaded, because the controller is created by the FXMLLoader.
      *
-     * @param userService       the service that manages the users
-     * @param friendshipService the service that manages the friendships
-     * @param pageSize          the number of elements shown on a page
+     * @param userService          the service that manages the users
+     * @param friendshipService    the service that manages the friendships
+     * @param friendRequestService the service that manages the friend requests
+     * @param pageSize             the number of elements shown on a page, for both the users and the friends
      */
-    public void setServices(UserService userService, FriendshipService friendshipService, int pageSize) {
+    public void setServices(UserService userService, FriendshipService friendshipService,
+                            FriendRequestService friendRequestService, int pageSize) {
         this.userService = userService;
         this.friendshipService = friendshipService;
+        this.friendRequestService = friendRequestService;
         this.pageSize = pageSize;
 
         userService.addObserver(this);
         friendshipService.addObserver(this);
+        friendRequestService.addObserver(this);
 
         loadData();
+        loadCurrentUserData();
     }
 
     /**
-     * Prepares the table: tells every column which property of a {@link User} it shows
-     * and connects the table to the list of users it displays.
+     * Prepares the three tables (users, friends and received requests): tells every column which property
+     * of a row it shows and connects every table to the list it displays. It also registers a listener
+     * on the selection of the users table, so the current user changes every time another user is selected.
      * Called automatically by the FXMLLoader after the {@code @FXML} fields are set,
-     * before {@link #setServices(UserService, FriendshipService, int)}, so it must not use the services.
+     * before {@link #setServices(UserService, FriendshipService,FriendRequestService, int)}, so it must not use the services.
      */
     @FXML
     public void initialize() {
@@ -96,16 +139,30 @@ public class MainController implements Observer<EntityChangeEvent> {
         firstNameColumn.setCellValueFactory(new PropertyValueFactory<>("firstName"));
         lastNameColumn.setCellValueFactory(new PropertyValueFactory<>("lastName"));
         usersTable.setItems(usersModel);
+
+        friendFirstNameColumn.setCellValueFactory(new PropertyValueFactory<>("firstName"));
+        friendLastNameColumn.setCellValueFactory(new PropertyValueFactory<>("lastName"));
+        friendsTable.setItems(friendsModel);
+
+        requestFromColumn.setCellValueFactory(new PropertyValueFactory<>("fromName"));
+        requestDateColumn.setCellValueFactory(new PropertyValueFactory<>("date"));
+        requestStatusColumn.setCellValueFactory(new PropertyValueFactory<>("status"));
+        requestsTable.setItems(requestsModel);
+
+        usersTable.getSelectionModel().selectedItemProperty().addListener(
+                (observable, oldUser, newUser) -> onCurrentUserChanged(newUser));
     }
 
     /**
-     * Called by an observed service after its data has changed; reloads the data shown in the window.
+     * Called by an observed service after its data has changed; reloads the data shown in the window:
+     * the current page of users and the friends and requests of the current user.
      *
      * @param event the change that happened (its type and the entity that was changed)
      */
     @Override
     public void update(EntityChangeEvent event) {
         loadData();
+        loadCurrentUserData();
     }
 
     /**
@@ -147,6 +204,179 @@ public class MainController implements Observer<EntityChangeEvent> {
      */
     private int numberOfPages(int totalNumberOfElements) {
         return (totalNumberOfElements + pageSize - 1) / pageSize;
+    }
+
+    /**
+     * Called by the selection listener of the users table every time the selected user changes.
+     * The selected user becomes the current user, and their friends are shown from the first page.
+     * When the users table is reloaded, the selection is cleared and then the same user is selected again
+     * (users are equal by ID); when the selected user is no longer in the table (deleted, or another page
+     * is shown), the selection stays empty and there is no current user.
+     *
+     * @param user the user selected now, or null if no user is selected
+     */
+    private void onCurrentUserChanged(User user) {
+        currentUser = user;
+        friendsPage = 0;
+        loadCurrentUserData();
+    }
+
+    /**
+     * Shows the right side of the window for the current user: their name, their friends and their received
+     * friend requests. If there is no current user, the tables are emptied, the friends paging buttons are
+     * disabled and a message asks for a user to be selected.
+     */
+    private void loadCurrentUserData() {
+        if (currentUser == null) {
+            currentUserLabel.setText("No user selected. Select a user in the table.");
+            friendsModel.clear();
+            requestsModel.clear();
+            friendsPageLabel.setText("");
+            previousFriendsButton.setDisable(true);
+            nextFriendsButton.setDisable(true);
+            return;
+        }
+
+        currentUserLabel.setText("Current user: " + currentUser.getFirstName() + " " + currentUser.getLastName());
+        loadFriends();
+        loadRequests();
+    }
+
+    /**
+     * Loads the current page of friends of the current user from the friendship service and shows it,
+     * together with the text "Page x of y" (or "No friends yet."). It works like the paging of the users:
+     * if the current page of friends no longer exists, the last existing page is shown instead,
+     * and the previous / next buttons are disabled on the first / last page.
+     * Must be called only when there is a current user.
+     */
+    private void loadFriends() {
+        Page<User> page = friendshipService.getFriendsOnPage(currentUser.getId(), friendsPage, pageSize);
+        int total = page.getTotalNumberOfElements();
+        friendsTotalPages = numberOfPages(total);
+
+        if (friendsTotalPages > 0 && friendsPage >= friendsTotalPages) {
+            friendsPage = friendsTotalPages - 1;
+            page = friendshipService.getFriendsOnPage(currentUser.getId(), friendsPage, pageSize);
+        }
+
+        friendsModel.setAll(page.getElementsOnPage());
+
+        if (friendsTotalPages == 0) {
+            friendsPageLabel.setText("No friends yet.");
+        } else {
+            friendsPageLabel.setText("Page " + (friendsPage + 1) + " of " + friendsTotalPages);
+        }
+
+        previousFriendsButton.setDisable(friendsPage == 0);
+        nextFriendsButton.setDisable(friendsPage >= friendsTotalPages - 1);
+    }
+
+    /**
+     * Loads all the friend requests received by the current user, with any status, and shows them in the table.
+     * The service gives them as {@link FriendRequestDTO} objects, which already contain the sender's name.
+     * Must be called only when there is a current user.
+     */
+    private void loadRequests() {
+        requestsModel.setAll(friendRequestService.getReceivedRequestDTOs(currentUser.getId()));
+    }
+
+    /**
+     * Handles the click on the "Previous" button under the friends table:
+     * shows the previous page of friends of the current user, if there is one.
+     */
+    @FXML
+    private void onPreviousFriendsPage() {
+        if (friendsPage > 0) {
+            friendsPage--;
+            loadFriends();
+        }
+    }
+
+    /**
+     * Handles the click on the "Next" button under the friends table:
+     * shows the next page of friends of the current user, if there is one.
+     */
+    @FXML
+    private void onNextFriendsPage() {
+        if (friendsPage < friendsTotalPages - 1) {
+            friendsPage++;
+            loadFriends();
+        }
+    }
+
+    /**
+     * Handles the click on the "Accept" button: the current user accepts the friend request selected in the table.
+     */
+    @FXML
+    private void onAcceptRequest() {
+        answerSelectedRequest(true);
+    }
+
+    /**
+     * Handles the click on the "Reject" button: the current user rejects the friend request selected in the table.
+     */
+    @FXML
+    private void onRejectRequest() {
+        answerSelectedRequest(false);
+    }
+
+    /**
+     * Answers the friend request selected in the requests table, in the name of the current user.
+     * The rules (only the receiver answers, and only once) are checked by the service; if it refuses,
+     * its message is shown. The window is not refreshed here: the service notifies this controller.
+     * If no request is selected, a warning is shown instead.
+     *
+     * @param accept true to accept the request, false to reject it
+     */
+    private void answerSelectedRequest(boolean accept) {
+        FriendRequestDTO selected = requestsTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            MessageAlert.showMessage(getWindow(), Alert.AlertType.WARNING, "No request selected",
+                    "Select a friend request first.");
+            return;
+        }
+
+        try {
+            if (accept) {
+                friendRequestService.acceptRequest(selected.getId(), currentUser.getId());
+            } else {
+                friendRequestService.rejectRequest(selected.getId(), currentUser.getId());
+            }
+        } catch (ValidationException | RepositoryException | IllegalArgumentException e) {
+            MessageAlert.showErrorMessage(getWindow(), e.getMessage());
+        }
+    }
+
+    /**
+     * Handles the click on the "Send friend request..." button: opens the window used to send a friend request
+     * ("send-request-view.fxml") as a modal window above the main window, with the current user as the sender.
+     * If there is no current user, a warning is shown instead.
+     */
+    @FXML
+    private void onSendRequest() {
+        if (currentUser == null) {
+            MessageAlert.showMessage(getWindow(), Alert.AlertType.WARNING, "No user selected",
+                    "Select in the table the user who sends the request.");
+            return;
+        }
+
+        try {
+            FXMLLoader loader = new FXMLLoader(MainController.class.getResource("send-request-view.fxml"));
+            Scene scene = new Scene(loader.load());
+
+            Stage dialogStage = new Stage();
+            dialogStage.setTitle("Send friend request");
+            dialogStage.initModality(Modality.WINDOW_MODAL);
+            dialogStage.initOwner(getWindow());
+            dialogStage.setScene(scene);
+
+            SendRequestController controller = loader.getController();
+            controller.setService(userService, friendRequestService, dialogStage, currentUser);
+
+            dialogStage.show();
+        } catch (IOException e) {
+            MessageAlert.showErrorMessage(getWindow(), "The send request window could not be opened: " + e.getMessage());
+        }
     }
 
     /**
