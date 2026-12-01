@@ -36,13 +36,14 @@ public class UserValidator implements Validator<User> {
 
     /**
      * Helper method to check if a name string is invalid.
-     * A name is considered invalid if it is null, empty, or does not start with a capital letter
-     * followed only by alphabetic characters.
+     * A valid name has one or more parts separated by a single hyphen or space;
+     * every part starts with a capital letter followed only by letters
+     * (for example "Ana", "Ana-Maria" or "Van Dyke").
      *
      * @param name the name string to check
      * @return true if the name is invalid, false otherwise
      */
     private boolean isNameInvalid(String name) {
-        return name == null || name.trim().isEmpty() || !name.matches("^[A-Z][a-zA-Z]*$");
+        return name == null || name.trim().isEmpty() || !name.matches("^[A-Z][a-zA-Z]*([- ][A-Z][a-zA-Z]*)*$");
     }
 }

@@ -1,12 +1,10 @@
 package service;
 
+import domain.FriendRequest;
 import domain.Friendship;
 import domain.Tuple;
 import domain.User;
-import domain.validators.FriendshipValidator;
-import domain.validators.UserValidator;
-import domain.validators.ValidationException;
-import domain.validators.Validator;
+import domain.validators.*;
 import repository.Repository;
 import repository.RepositoryFactory;
 
@@ -22,6 +20,7 @@ public class ServiceFactory {
 
     private final UserService userService;
     private final FriendshipService friendshipService;
+    private final FriendRequestService requestService;
     private final int pageSize;
 
     /**
@@ -44,8 +43,11 @@ public class ServiceFactory {
         Repository<Tuple<Long, Long>, Friendship> friendshipRepo =
                 factory.createFriendshipRepository(new FriendshipValidator());
 
+        Repository<Long, FriendRequest> requestRepo = factory.createFriendRequestRepository(new FriendRequestValidator());
+
         userService = new UserService(userRepo, friendshipRepo);
         friendshipService = new FriendshipService(userRepo, friendshipRepo);
+        requestService = new FriendRequestService(requestRepo,userRepo,friendshipRepo);
         pageSize = factory.getPageSize();
     }
 
@@ -76,6 +78,13 @@ public class ServiceFactory {
      * @return the single {@link FriendshipService} of the application
      */
     public FriendshipService getFriendshipService() { return friendshipService; }
+
+    /**
+     * Returns the service that manages the friend requests.
+     *
+     * @return the single {@link FriendRequestService} of the application
+     */
+    public FriendRequestService getFriendRequestService() { return requestService;}
 
     /**
      * Returns the number of elements shown on a page, read from the "page.size" configuration property.

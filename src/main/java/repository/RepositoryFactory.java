@@ -1,5 +1,6 @@
 package repository;
 
+import domain.FriendRequest;
 import domain.Friendship;
 import domain.Tuple;
 import domain.User;
@@ -14,7 +15,7 @@ import java.util.function.Function;
 
 /**
  * Factory class implementing the Singleton pattern for creating repositories
- * (for both Users and Friendships) based on configuration settings loaded from a properties file.
+ * (for Users, Friendships and Friend requests) based on configuration settings loaded from a properties file.
  * Refactored for Lab 4 using functional interfaces (Function / Supplier) to eliminate switch statements.
  */
 public class RepositoryFactory {
@@ -24,6 +25,7 @@ public class RepositoryFactory {
     // repository type + their creating functions
     private final Map<RepositoryType, Function<Validator<User>, Repository<Long, User>>> userRepoCreators;
     private final Map<RepositoryType, Function<Validator<Friendship>, Repository<Tuple<Long, Long>, Friendship>>> friendshipRepoCreators;
+    private final Map<RepositoryType, Function<Validator<FriendRequest>, Repository<Long, FriendRequest>>> requestRepoCreators;
 
     /**
      * Instantiates a new Repository factory and loads the configuration properties
@@ -62,6 +64,14 @@ public class RepositoryFactory {
                 properties.getProperty("db.url"),
                 properties.getProperty("db.user"),
                 properties.getProperty("db.password")));
+
+        requestRepoCreators = new EnumMap<>(RepositoryType.class);
+        requestRepoCreators.put(RepositoryType.MEMORY, validator -> new InMemoryRepository<>(validator, InMemoryRepository::nextLongId));
+        requestRepoCreators.put(RepositoryType.DATABASE, validator -> new FriendRequestDBRepository(validator,
+                properties.getProperty("db.url"),
+                properties.getProperty("db.user"),
+                properties.getProperty("db.password")));
+
     }
 
     /**
@@ -150,6 +160,26 @@ public class RepositoryFactory {
         if (creator == null) {
             throw new RepositoryException("There isn't any implementation for: " + type);
         }
+        return creator.apply(validator);
+    }
+
+    /**
+     * Creates and returns a friend request repository depending on the configured repository type.
+     * Only MEMORY and DATABASE have an implementation; friend requests are not stored in files.
+     *
+     * @param validator the validator to be used by the friend request repository
+     * @return a {@link Repository} of {@link FriendRequest} entities with {@link Long} identifiers
+     * @throws RepositoryException if there isn't any implementation mapped for the configured type
+     */
+    public Repository<Long,FriendRequest> createFriendRequestRepository(Validator<FriendRequest> validator){
+        RepositoryType type = getRepositoryType();
+
+        Function<Validator<FriendRequest>,Repository<Long,FriendRequest>> creator = requestRepoCreators.get(type);
+
+        if (creator == null) {
+            throw new RepositoryException("There isn't any implementation for: " + type);
+        }
+
         return creator.apply(validator);
     }
 }
