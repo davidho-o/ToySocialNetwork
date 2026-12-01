@@ -171,28 +171,37 @@ public class MainController implements Observer<EntityChangeEvent> {
      * If the current page no longer exists (for example after the last user on it was removed),
      * the last existing page is shown instead. The previous / next buttons are disabled
      * on the first / last page.
+     * If the users cannot be loaded (for example because the database is not reachable), the error is shown
+     * with a {@link MessageAlert} and the label above the table says so. The error is handled here, and not by
+     * the callers, because this method is also called by {@link #update(EntityChangeEvent)} after an action
+     * that succeeded: a failed reload must not look like a failed action.
      */
     private void loadData() {
-        Page<User> page = userService.getUsersOnPage(currentPage, pageSize);
-        int total = page.getTotalNumberOfElements();
-        totalPages = numberOfPages(total);
+        try {
+            Page<User> page = userService.getUsersOnPage(currentPage, pageSize);
+            int total = page.getTotalNumberOfElements();
+            totalPages = numberOfPages(total);
 
-        if (totalPages > 0 && currentPage >= totalPages) {
-            currentPage = totalPages - 1;
-            page = userService.getUsersOnPage(currentPage, pageSize);
+            if (totalPages > 0 && currentPage >= totalPages) {
+                currentPage = totalPages - 1;
+                page = userService.getUsersOnPage(currentPage, pageSize);
+            }
+
+            usersModel.setAll(page.getElementsOnPage());
+
+            infoLabel.setText("Users in the database: " + total);
+            if (totalPages == 0) {
+                pageLabel.setText("There are no users.");
+            } else {
+                pageLabel.setText("Page " + (currentPage + 1) + " of " + totalPages);
+            }
+
+            previousButton.setDisable(currentPage == 0);
+            nextButton.setDisable(currentPage >= totalPages - 1);
+        } catch (ValidationException | RepositoryException | IllegalArgumentException e) {
+            infoLabel.setText("The users could not be loaded.");
+            MessageAlert.showErrorMessage(getWindow(), e.getMessage());
         }
-
-        usersModel.setAll(page.getElementsOnPage());
-
-        infoLabel.setText("Users in the database: " + total);
-        if (totalPages == 0) {
-            pageLabel.setText("There are no users.");
-        } else {
-            pageLabel.setText("Page " + (currentPage + 1) + " of " + totalPages);
-        }
-
-        previousButton.setDisable(currentPage == 0);
-        nextButton.setDisable(currentPage >= totalPages - 1);
     }
 
     /**
@@ -225,6 +234,10 @@ public class MainController implements Observer<EntityChangeEvent> {
      * Shows the right side of the window for the current user: their name, their friends and their received
      * friend requests. If there is no current user, the tables are emptied, the friends paging buttons are
      * disabled and a message asks for a user to be selected.
+     * If the friends or the requests cannot be loaded, both tables are emptied (so they never show the data
+     * of the previous user) and a single error message is shown with a {@link MessageAlert}.
+     * It is the only method that calls {@link #loadFriends()} and {@link #loadRequests()}, so their errors
+     * are always handled here.
      */
     private void loadCurrentUserData() {
         if (currentUser == null) {
@@ -238,8 +251,15 @@ public class MainController implements Observer<EntityChangeEvent> {
         }
 
         currentUserLabel.setText("Current user: " + currentUser.getFirstName() + " " + currentUser.getLastName());
-        loadFriends();
-        loadRequests();
+        try{
+            loadFriends();
+            loadRequests();
+        }catch(ValidationException | RepositoryException | IllegalArgumentException e){
+            friendsModel.clear();
+            requestsModel.clear();
+            friendsPageLabel.setText("");
+            MessageAlert.showErrorMessage(getWindow(), e.getMessage());
+        }
     }
 
     /**
@@ -283,24 +303,26 @@ public class MainController implements Observer<EntityChangeEvent> {
     /**
      * Handles the click on the "Previous" button under the friends table:
      * shows the previous page of friends of the current user, if there is one.
+     * The data is reloaded through {@link #loadCurrentUserData()}, which handles the errors.
      */
     @FXML
     private void onPreviousFriendsPage() {
         if (friendsPage > 0) {
             friendsPage--;
-            loadFriends();
+            loadCurrentUserData();
         }
     }
 
     /**
      * Handles the click on the "Next" button under the friends table:
      * shows the next page of friends of the current user, if there is one.
+     * The data is reloaded through {@link #loadCurrentUserData()}, which handles the errors.
      */
     @FXML
     private void onNextFriendsPage() {
         if (friendsPage < friendsTotalPages - 1) {
             friendsPage++;
-            loadFriends();
+            loadCurrentUserData();
         }
     }
 
@@ -350,7 +372,8 @@ public class MainController implements Observer<EntityChangeEvent> {
     /**
      * Handles the click on the "Send friend request..." button: opens the window used to send a friend request
      * ("send-request-view.fxml") as a modal window above the main window, with the current user as the sender.
-     * If there is no current user, a warning is shown instead.
+     * If there is no current user, a warning is shown instead. If the window cannot be loaded, or the users
+     * shown in it cannot be read, an error message is shown and the window is not opened.
      */
     @FXML
     private void onSendRequest() {
@@ -376,6 +399,8 @@ public class MainController implements Observer<EntityChangeEvent> {
             dialogStage.show();
         } catch (IOException e) {
             MessageAlert.showErrorMessage(getWindow(), "The send request window could not be opened: " + e.getMessage());
+        }catch (ValidationException | RepositoryException | IllegalArgumentException e) {
+            MessageAlert.showErrorMessage(getWindow(), e.getMessage());
         }
     }
 

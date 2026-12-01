@@ -72,6 +72,8 @@ public class SendRequestController {
      * @param requestService the service used to send the request (the same one the main window observes)
      * @param stage          the window of this controller, closed after the request is sent or the action is cancelled
      * @param sender         the user who sends the request (the current user of the main window)
+     * @throws repository.RepositoryException if the users cannot be read; the main window handles it
+     *                                        and does not open this window
      */
     public void setService(UserService userService, FriendRequestService requestService, Stage stage, User sender) {
         this.requestService = requestService;

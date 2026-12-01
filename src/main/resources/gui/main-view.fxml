@@ -48,7 +48,7 @@
         <Button text="Send friend request..." onAction="#onSendRequest"/>
 
         <Label text="Friends"/>
-        <TableView fx:id="friendsTable" prefHeight="150">
+        <TableView fx:id="friendsTable" prefHeight="150" minHeight="100">
             <columns>
                 <TableColumn fx:id="friendFirstNameColumn" text="First name" prefWidth="200"/>
                 <TableColumn fx:id="friendLastNameColumn" text="Last name" prefWidth="200"/>
