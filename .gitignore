@@ -41,6 +41,8 @@ bin/
 *.woff2
 *.svg
 *.css
+# ...but keep the application's own style sheets
+!src/main/resources/**/*.css
 ADDITIONAL_LICENSE_INFO
 ASSEMBLY_EXCEPTION
 dejavufonts.md
