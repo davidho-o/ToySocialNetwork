@@ -6,6 +6,7 @@ import domain.User;
 import domain.validators.ValidationException;
 import repository.FriendshipPagingRepository;
 import repository.Repository;
+import repository.RepositoryException;
 import utils.events.ChangeEventType;
 import utils.events.EntityChangeEvent;
 import utils.observer.Observable;
@@ -141,7 +142,7 @@ public class FriendshipService implements Observable<EntityChangeEvent> {
      *         a page after the last one has no friends
      * @throws IllegalArgumentException      if userId is null, pageNumber is negative or pageSize is not positive
      * @throws ValidationException           if no user with the given ID exists
-     * @throws UnsupportedOperationException if the friendship repository does not support paging
+     * @throws RepositoryException if the friendship repository does not support paging (it is not the DATABASE one)
      */
     public Page<User> getFriendsOnPage(Long userId, int pageNumber, int pageSize) {
         if (userId == null) {
@@ -153,7 +154,7 @@ public class FriendshipService implements Observable<EntityChangeEvent> {
         Pageable pageable = new Pageable(pageNumber, pageSize);
 
         if (!(friendshipRepo instanceof FriendshipPagingRepository pagingRepo)) {
-            throw new UnsupportedOperationException("Paging is only available for the DATABASE repository!");
+            throw new RepositoryException("Paging is only available for the DATABASE repository!");
         }
 
         return pagingRepo.findFriendsOnPage(userId, pageable);

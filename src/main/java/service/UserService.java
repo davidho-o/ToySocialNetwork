@@ -6,6 +6,7 @@ import domain.User;
 import domain.validators.ValidationException;
 import repository.PagingRepository;
 import repository.Repository;
+import repository.RepositoryException;
 import utils.events.ChangeEventType;
 import utils.events.EntityChangeEvent;
 import utils.observer.Observable;
@@ -152,13 +153,13 @@ public class UserService implements Observable<EntityChangeEvent> {
      * @return a {@link Page} with the users on the requested page and the total number of users;
      *         a page after the last one has no users
      * @throws IllegalArgumentException      if pageNumber is negative or pageSize is not positive
-     * @throws UnsupportedOperationException if the user repository does not support paging
+     * @throws RepositoryException if the user repository does not support paging (it is not the DATABASE one)
      */
     public Page<User> getUsersOnPage(int pageNumber, int pageSize) {
         Pageable pageable = new Pageable(pageNumber, pageSize);
 
         if (!(userRepo instanceof PagingRepository<Long, User> pagingRepo)) {
-            throw new UnsupportedOperationException("Paging is only available for the DATABASE repository!");
+            throw new RepositoryException("Paging is only available for the DATABASE repository!");
         }
 
         return pagingRepo.findAllOnPage(pageable);
