@@ -21,6 +21,7 @@ public class ServiceFactory {
     private final UserService userService;
     private final FriendshipService friendshipService;
     private final FriendRequestService requestService;
+    private final ReportService reportService;
     private final int pageSize;
 
     /**
@@ -47,7 +48,8 @@ public class ServiceFactory {
 
         userService = new UserService(userRepo, friendshipRepo);
         friendshipService = new FriendshipService(userRepo, friendshipRepo);
-        requestService = new FriendRequestService(requestRepo,userRepo,friendshipRepo);
+        requestService = new FriendRequestService(requestRepo, userRepo, friendshipRepo);
+        reportService = new ReportService(userRepo, friendshipRepo, requestRepo);
         pageSize = factory.getPageSize();
     }
 
@@ -70,26 +72,43 @@ public class ServiceFactory {
      *
      * @return the single {@link UserService} of the application
      */
-    public UserService getUserService() { return userService; }
+    public UserService getUserService() {
+        return userService;
+    }
 
     /**
      * Returns the service that manages the friendships.
      *
      * @return the single {@link FriendshipService} of the application
      */
-    public FriendshipService getFriendshipService() { return friendshipService; }
+    public FriendshipService getFriendshipService() {
+        return friendshipService;
+    }
 
     /**
      * Returns the service that manages the friend requests.
      *
      * @return the single {@link FriendRequestService} of the application
      */
-    public FriendRequestService getFriendRequestService() { return requestService;}
+    public FriendRequestService getFriendRequestService() {
+        return requestService;
+    }
+
+    /**
+     * Returns the service that computes the reports.
+     *
+     * @return the single {@link ReportService} of the application
+     */
+    public ReportService getReportService() {
+        return reportService;
+    }
 
     /**
      * Returns the number of elements shown on a page, read from the "page.size" configuration property.
      *
      * @return the page size, always greater than 0
      */
-    public int getPageSize() { return pageSize; }
+    public int getPageSize() {
+        return pageSize;
+    }
 }
