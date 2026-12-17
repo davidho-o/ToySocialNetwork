@@ -171,4 +171,30 @@ public class ReportService {
 
         return new ActivityEntry(r.getDate(),type,u,r.getStatus());
     }
+
+    /**
+     * Computes the top users by number of friends (R2): the first {@code n} users of the whole network,
+     * ordered by their number of friends, the highest first; users with the same number of friends
+     * are ordered by last name and then by first name. Users without friends are included, with 0 friends.
+     * The friendships are loaded only once, with {@link #friendsMap()}.
+     *
+     * @param n the maximum number of users in the report, at least 1
+     * @return at most {@code n} users with their number of friends; fewer if the network has fewer users
+     * @throws ValidationException if {@code n} is smaller than 1
+     * @throws repository.RepositoryException if the database cannot be accessed
+     */
+    public List<UserStat> topUsers(int n){
+        if(n<1) throw new ValidationException("The number of users cannot be less than 1 in top users!");
+
+        Map<Long, Set<Long>> friends = friendsMap();
+
+        return StreamSupport.stream(userRepo.findAll().spliterator(),false)
+                .map(u-> new UserStat(u,friends.getOrDefault(u.getId(),Set.of()).size()))
+                .sorted(Comparator.comparingLong(UserStat::friendCount)
+                        .reversed()
+                        .thenComparing(userStat -> userStat.user().getLastName())
+                        .thenComparing(userStat -> userStat.user().getFirstName()))
+                .limit(n)
+                .toList();
+    }
 }
