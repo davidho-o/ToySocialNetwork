@@ -1,13 +1,12 @@
 package service;
 
-import domain.FriendRequest;
-import domain.Friendship;
-import domain.Tuple;
-import domain.User;
+import domain.*;
+import domain.validators.ValidationException;
 import repository.Repository;
 
-import java.util.Map;
-import java.util.Set;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
@@ -59,5 +58,117 @@ public class ReportService {
                 ))
                 .collect(Collectors.groupingBy(Tuple::getLeft,
                         Collectors.mapping(Tuple::getRight,Collectors.toSet())));
+    }
+
+    /**
+     * Computes the history of a user on a period (R1): the friendships the user made and the friend requests
+     * the user sent or received in that period, ordered chronologically, the oldest first.
+     * Both dates are included, so the period covers every moment from the start of {@code from}
+     * to the end of {@code to}. A friendship has no status in the history; a request appears with its current status.
+     *
+     * @param userId the ID of the user whose history is computed
+     * @param from   the first day of the period
+     * @param to     the last day of the period
+     * @return the activities of the user in the period, ordered by date; an empty list if there are none
+     * @throws IllegalArgumentException if the ID or one of the dates is null
+     * @throws ValidationException      if {@code from} is after {@code to}, or a user involved in an activity
+     *                                  does not exist
+     * @throws repository.RepositoryException if the database cannot be accessed
+     */
+    public List<ActivityEntry> activityHistory(Long userId, LocalDate from, LocalDate to){
+        if(userId == null) throw new IllegalArgumentException("The user's id cannot be null!");
+
+        if(from == null || to == null) throw new IllegalArgumentException("The dates cannot be null!");
+
+        if(from.isAfter(to)) throw new ValidationException("The start date must not be after the end date!");
+
+        Stream<ActivityEntry> friendshipEntries =
+                StreamSupport.stream(friendshipRepo.findAll().spliterator(),false)
+                        .filter(f-> {
+                                    return (Objects.equals(f.getId().getLeft(), userId) ||
+                                            Objects.equals(f.getId().getRight(), userId)) &&
+                                            inPeriod(f.getDate(),from,to);
+                                }
+                        ).map(f -> friendshipToEntry(f, userId));
+
+
+        Stream<ActivityEntry> requestEntries =
+                StreamSupport.stream(requestRepo.findAll().spliterator(),false)
+                        .filter(r->{
+                            return (Objects.equals(r.getTo(), userId) ||
+                                    Objects.equals(r.getFrom(), userId)) &&
+                                    inPeriod(r.getDate(),from,to);
+                        }).map(r -> requestToEntry(r,userId));
+
+
+        return Stream.concat(friendshipEntries,requestEntries)
+                .sorted(Comparator.comparing(ActivityEntry::date))
+                .toList();
+    }
+
+    /**
+     * Checks whether a moment is inside a period of days, both days included:
+     * the moment must not be before the start of {@code from} and must be before the start of the day after {@code to}.
+     *
+     * @param d    the moment to check
+     * @param from the first day of the period
+     * @param to   the last day of the period
+     * @return true if the moment is inside the period, false otherwise
+     */
+    private boolean inPeriod(LocalDateTime d, LocalDate from, LocalDate to){
+        var start = from.atStartOfDay();
+        var end = to.plusDays(1).atStartOfDay();
+
+        return !d.isBefore(start) && d.isBefore(end);
+    }
+
+    /**
+     * Turns a friendship of a user into an entry of their history. The other user of the entry is
+     * the friend: the right user of the friendship if the given user is the left one, the left user otherwise.
+     * The entry has no status, because a friendship is not a request.
+     *
+     * @param f      the friendship, which must contain the given user
+     * @param userId the ID of the user whose history is computed
+     * @return the history entry of type {@link ActivityType#FRIENDSHIP}, dated when the friendship was created
+     * @throws ValidationException if the friend does not exist
+     */
+    private ActivityEntry friendshipToEntry(Friendship f, Long userId){
+        Long otherId = Objects.equals(f.getId().getLeft(), userId) ? f.getId().getRight() : f.getId().getLeft();
+
+        User u = findUser(otherId);
+
+        return new ActivityEntry(f.getDate(), ActivityType.FRIENDSHIP, u, null);
+    }
+
+    /**
+     * Finds the user with the given ID, used to show users (and not only their IDs) in the reports.
+     *
+     * @param id the ID of the user
+     * @return the user with the given ID
+     * @throws ValidationException if no user with the given ID exists
+     * @throws repository.RepositoryException if the database cannot be accessed
+     */
+    private User findUser(Long id) {
+        return userRepo.findOne(id).orElseThrow(()->new ValidationException("User with ID " + id + " does not exist!"));
+    }
+
+    /**
+     * Turns a friend request of a user into an entry of their history. If the user sent the request,
+     * the entry is {@link ActivityType#REQUEST_SENT} and the other user is the receiver;
+     * otherwise it is {@link ActivityType#REQUEST_RECEIVED} and the other user is the sender.
+     *
+     * @param r      the friend request, sent or received by the given user
+     * @param userId the ID of the user whose history is computed
+     * @return the history entry, dated when the request was sent and with the current status of the request
+     * @throws ValidationException if the other user does not exist
+     */
+    private ActivityEntry requestToEntry(FriendRequest r, Long userId){
+        boolean sent = Objects.equals(userId, r.getFrom());
+
+        ActivityType type = sent ? ActivityType.REQUEST_SENT : ActivityType.REQUEST_RECEIVED;
+
+        User u = sent ? findUser(r.getTo()) : findUser(r.getFrom());
+
+        return new ActivityEntry(r.getDate(),type,u,r.getStatus());
     }
 }
