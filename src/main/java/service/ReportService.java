@@ -7,6 +7,7 @@ import repository.Repository;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
@@ -197,4 +198,40 @@ public class ReportService {
                 .limit(n)
                 .toList();
     }
+
+    /**
+     * Computes the friend suggestions of a user (R3): the friends of their friends who are not the user
+     * and are not already friends with the user. The friends of all the user's friends are put together,
+     * with repetitions, so a suggested user appears once for every friend they have in common with the user;
+     * counting the appearances gives the number of common friends.
+     * The suggestions are ordered by the number of common friends, the highest first,
+     * and then by last name and first name. The friendships are loaded only once, with {@link #friendsMap()}.
+     *
+     * @param userId the ID of the user who receives the suggestions
+     * @return the suggested users with the number of common friends; an empty list if the user has no friends
+     *         or all the friends of their friends are already their friends
+     * @throws IllegalArgumentException if the ID is null
+     * @throws ValidationException      if the user, or a suggested user, does not exist
+     * @throws repository.RepositoryException if the database cannot be accessed
+     */
+    public List<FriendSuggestion> friendSuggestions(Long userId){
+        User u = findUser(userId);
+
+        Map<Long, Set<Long>> friends = friendsMap();
+
+        Set<Long> myFriends = friends.getOrDefault(userId, Set.of());
+
+        return myFriends.stream()
+                .flatMap(uId-> friends.get(uId).stream())
+                .filter(uId -> !Objects.equals(uId, userId) && !friends.get(userId).contains(uId))
+                .collect(Collectors.groupingBy(Function.identity(),Collectors.counting()))
+                .entrySet().stream()
+                .map(e -> new FriendSuggestion(findUser(e.getKey()), e.getValue()))
+                .sorted(Comparator.comparing(FriendSuggestion::commonFriends)
+                        .reversed()
+                        .thenComparing(fs-> fs.user().getLastName())
+                        .thenComparing(fs-> fs.user().getFirstName()))                                               
+                .toList();
+    }
+
 }
