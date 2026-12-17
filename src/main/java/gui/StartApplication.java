@@ -46,7 +46,7 @@ public class StartApplication extends Application {
             MainController controller = loader.getController();
             controller.setServices(services.getUserService(),
                     services.getFriendshipService(), services.getFriendRequestService(),
-                    services.getReportService(), services.getPageSize());
+                    services.getPageSize());
 
             stage.setScene(scene);
             stage.setTitle("Social Network");
