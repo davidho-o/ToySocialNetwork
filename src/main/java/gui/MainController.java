@@ -14,6 +14,7 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 import repository.RepositoryException;
 import service.FriendshipService;
+import service.ReportService;
 import service.UserService;
 import utils.events.EntityChangeEvent;
 import utils.observer.Observer;
@@ -31,7 +32,7 @@ import service.FriendRequestService;
  * The user selected in the table is the current user: on the right, the window shows the friends
  * of the current user (one page at a time) and the friend requests they received, which can be accepted
  * or rejected, and lets the current user send a friend request (in a separate window).
- * It receives the services through {@link #setServices(UserService, FriendshipService,FriendRequestService, int)},
+ * It receives the services through {@link #setServices(UserService, FriendshipService,FriendRequestService, ReportService, int)},
  * uses only the services (never the repositories or SQL), and observes them,
  * so everything shown is reloaded every time the users, the friendships or the friend requests change.
  */
@@ -82,6 +83,7 @@ public class MainController implements Observer<EntityChangeEvent> {
 
     private UserService userService;
     private FriendshipService friendshipService;
+    private ReportService reportService;
     private int pageSize;
 
     private final ObservableList<User> friendsModel = FXCollections.observableArrayList();
@@ -95,7 +97,7 @@ public class MainController implements Observer<EntityChangeEvent> {
     /**
      * Creates the controller. It is called by the FXMLLoader (through reflection)
      * when "main-view.fxml" is loaded, so it must stay public and without parameters.
-     * The services are given later, through {@link #setServices(UserService, FriendshipService,FriendRequestService, int)}.
+     * The services are given later, through {@link #setServices(UserService, FriendshipService,FriendRequestService, ReportService, int)}.
      */
     public MainController() {
     }
@@ -109,13 +111,15 @@ public class MainController implements Observer<EntityChangeEvent> {
      * @param userService          the service that manages the users
      * @param friendshipService    the service that manages the friendships
      * @param friendRequestService the service that manages the friend requests
+     * @param reportService        the service that computes the reports of the current user
      * @param pageSize             the number of elements shown on a page, for both the users and the friends
      */
     public void setServices(UserService userService, FriendshipService friendshipService,
-                            FriendRequestService friendRequestService, int pageSize) {
+                            FriendRequestService friendRequestService, ReportService reportService,int pageSize) {
         this.userService = userService;
         this.friendshipService = friendshipService;
         this.friendRequestService = friendRequestService;
+        this.reportService = reportService;
         this.pageSize = pageSize;
 
         userService.addObserver(this);
@@ -131,7 +135,7 @@ public class MainController implements Observer<EntityChangeEvent> {
      * of a row it shows and connects every table to the list it displays. It also registers a listener
      * on the selection of the users table, so the current user changes every time another user is selected.
      * Called automatically by the FXMLLoader after the {@code @FXML} fields are set,
-     * before {@link #setServices(UserService, FriendshipService,FriendRequestService, int)}, so it must not use the services.
+     * before {@link #setServices(UserService, FriendshipService,FriendRequestService, ReportService, int)}, so it must not use the services.
      */
     @FXML
     public void initialize() {

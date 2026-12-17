@@ -9,5 +9,5 @@ public enum ActivityType {
     /** The current user sent a friend request to another user. */
     REQUEST_SENT,
     /** The current user received a friend request from another user. */
-    REQUEST_RECIEVED
+    REQUEST_RECEIVED
 }
