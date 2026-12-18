@@ -95,3 +95,35 @@
 .dialog-pane .header-panel { -fx-background-color: -surface; }
 .dialog-pane .header-panel .label { -fx-font-size: 15px; -fx-font-weight: bold; }
 .dialog-pane > .content.label { -fx-text-fill: -text; }
+
+/* Tabs (reports window) */
+.tab-pane > .tab-header-area > .tab-header-background { -fx-background-color: -bg; }
+.tab-pane > .tab-content-area { -fx-background-color: -bg; }
+.tab {
+    -fx-background-color: -surface;
+    -fx-background-radius: 8 8 0 0;
+    -fx-padding: 4 12;
+}
+.tab .tab-label { -fx-text-fill: -muted; }
+.tab:selected { -fx-background-color: -accent; }
+.tab:selected .tab-label { -fx-text-fill: white; -fx-font-weight: bold; }
+.tab:selected .focus-indicator { -fx-border-color: transparent; }
+
+/* DatePicker and Spinner: their text field is already styled by .text-field, only the arrows are left */
+.date-picker > .arrow-button,
+.spinner > .increment-arrow-button,
+.spinner > .decrement-arrow-button { -fx-background-color: -surface; }
+.date-picker > .arrow-button > .arrow,
+.spinner .increment-arrow,
+.spinner .decrement-arrow { -fx-background-color: -muted; }
+
+/* Charts */
+.chart-title { -fx-text-fill: -text; -fx-font-weight: bold; }
+.chart-plot-background { -fx-background-color: -surface; }
+.chart-vertical-grid-lines,
+.chart-horizontal-grid-lines { -fx-stroke: -border; }
+.axis { -fx-tick-label-fill: -muted; }
+.axis-label { -fx-text-fill: -text; }
+.chart-legend { -fx-background-color: -surface; -fx-background-radius: 6; }
+.chart-legend-item { -fx-text-fill: -text; }
+.default-color0.chart-bar { -fx-bar-fill: -accent; }
