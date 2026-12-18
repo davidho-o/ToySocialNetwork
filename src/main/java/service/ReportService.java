@@ -6,6 +6,7 @@ import repository.Repository;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -234,4 +235,50 @@ public class ReportService {
                 .toList();
     }
 
+
+    /**
+     * Computes the first part of the statistics of a user (R4): how many of the friend requests the user
+     * sent or received have each status. Every status appears in the result, in the order of
+     * {@link StatusRequest#values()}, with 0 if the user has no request with that status.
+     *
+     * @param userId the ID of the user whose requests are counted
+     * @return one {@link StatusCount} for every status: PENDING, APPROVED and REJECTED
+     * @throws IllegalArgumentException if the ID is null
+     * @throws repository.RepositoryException if the database cannot be accessed
+     */
+    public List<StatusCount> requestStatusCounts(Long userId){
+        if(userId == null) throw new IllegalArgumentException("The user's id cannot be null!");
+
+        Map<StatusRequest, Long> counts = StreamSupport.stream(requestRepo.findAll().spliterator(),false)
+                .filter(r-> Objects.equals(r.getTo(), userId) || Objects.equals(r.getFrom(), userId))
+                .collect(Collectors.groupingBy(FriendRequest::getStatus, Collectors.counting()));
+
+        return Arrays.stream(StatusRequest.values())
+                .map(s -> new StatusCount(s, counts.getOrDefault(s,0L)))
+                .toList();
+    }
+
+    /**
+     * Computes the second part of the statistics of a user (R4): how many new friendships the user made
+     * in every month. The months are kept together with their year, so December 2025 and December 2026
+     * are counted separately. Only the months with at least one new friendship appear in the result.
+     *
+     * @param userId the ID of the user whose friendships are counted
+     * @return the number of new friendships for every month with friendships, ordered chronologically;
+     *         an empty list if the user has no friends
+     * @throws IllegalArgumentException if the ID is null
+     * @throws repository.RepositoryException if the database cannot be accessed
+     */
+    public List<MonthlyFriendships> friendshipsPerMonth(Long userId){
+        if(userId == null) throw new IllegalArgumentException("The user's id cannot be null!");
+
+        return StreamSupport.stream(friendshipRepo.findAll().spliterator(),false)
+                .filter(f-> Objects.equals(f.getId().getLeft(), userId) || Objects.equals(f.getId().getRight(), userId))
+                .map(f-> YearMonth.from(f.getDate()))
+                .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()))
+                .entrySet().stream()
+                .map(e -> new MonthlyFriendships(e.getKey(),e.getValue()))
+                .sorted(Comparator.comparing(MonthlyFriendships::month))
+                .toList();
+    }
 }
