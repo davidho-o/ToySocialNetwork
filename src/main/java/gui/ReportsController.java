@@ -1,13 +1,21 @@
 package gui;
 
 import domain.ActivityEntry;
+import domain.FriendSuggestion;
+import domain.MonthlyFriendships;
+import domain.StatusCount;
 import domain.User;
 import domain.UserStat;
 import domain.validators.ValidationException;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.scene.chart.BarChart;
+import javafx.scene.chart.NumberAxis;
+import javafx.scene.chart.PieChart;
+import javafx.scene.chart.XYChart;
 import javafx.scene.control.*;
 import javafx.stage.Window;
 import repository.RepositoryException;
@@ -15,6 +23,7 @@ import service.ReportService;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 
 /**
  * Controller of the reports window ("reports-view.fxml"), opened from the main window for the current user.
@@ -48,10 +57,25 @@ public class ReportsController {
     private TableColumn<UserStat, String> topNameColumn;
     @FXML
     private TableColumn<UserStat, Long> topFriendsColumn;
+    @FXML
+    private TableView<FriendSuggestion> suggestionsTable;
+    @FXML
+    private TableColumn<FriendSuggestion, String> suggestionNameColumn;
+    @FXML
+    private TableColumn<FriendSuggestion, Long> suggestionCommonColumn;
+    @FXML
+    private PieChart statusChart;
+    @FXML
+    private BarChart<String, Number> monthsChart;
+    @FXML
+    private NumberAxis monthsCountAxis;
 
     private final ObservableList<ActivityEntry> historyModel = FXCollections.observableArrayList();
     private final ObservableList<UserStat> topModel = FXCollections.observableArrayList();
+    private final ObservableList<FriendSuggestion> suggestionsModel = FXCollections.observableArrayList();
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
+    /** The format of the months on the bar chart of the statistics, for example "12.2026". */
+    private static final DateTimeFormatter MONTH_FORMAT = DateTimeFormatter.ofPattern("MM.yyyy");
 
     private ReportService reportService;
     private User user;
@@ -112,6 +136,13 @@ public class ReportsController {
 
         topTable.setItems(topModel);
 
+        suggestionNameColumn.setCellValueFactory(c ->
+                new ReadOnlyObjectWrapper<>(c.getValue().user().getFirstName() + " " + c.getValue().user().getLastName()));
+        suggestionCommonColumn.setCellValueFactory(c ->
+                new ReadOnlyObjectWrapper<>(c.getValue().commonFriends()));
+
+        suggestionsTable.setItems(suggestionsModel);
+
     }
 
     /**
@@ -165,6 +196,78 @@ public class ReportsController {
         }
         catch (ValidationException | RepositoryException | IllegalArgumentException e){
             topModel.clear();
+            MessageAlert.showErrorMessage(getWindow(), e.getMessage());
+        }
+    }
+
+    /**
+     * Handles the click on the "Show suggestions" button of the suggestions tab (R3): computes the friend
+     * suggestions of the current user and shows them in the table, with the number of common friends,
+     * the most common friends first.
+     * An empty result is a normal case (the user has no friends, or all the friends of their friends are
+     * already their friends), so it is shown as an information message, not as an error.
+     * If the data cannot be read, the table is emptied and the error is shown.
+     */
+    @FXML
+    public void onShowSuggestions() {
+        try{
+            var r = reportService.friendSuggestions(user.getId());
+            suggestionsModel.setAll(r);
+            if(r.isEmpty()){
+                MessageAlert.showMessage(getWindow(), Alert.AlertType.INFORMATION, "No suggestions",
+                        "There are no friend suggestions for this user.");
+            }
+        }
+        catch (ValidationException | RepositoryException | IllegalArgumentException e){
+            suggestionsModel.clear();
+            MessageAlert.showErrorMessage(getWindow(), e.getMessage());
+        }
+    }
+
+    /**
+     * Handles the click on the "Show statistics" button of the statistics tab (R4): computes the statistics
+     * of the current user and shows them in two charts.
+     * The pie chart shows how many of the user's friend requests have each status; the count of every status
+     * is written in the legend, so a status with 0 requests is still visible there. The bar chart shows how many
+     * new friendships the user made in every month; its vertical axis counts whole friendships, from 0 to one
+     * more than the busiest month.
+     * If the user has neither requests nor friendships, the charts stay empty and an information message says so.
+     * If the data cannot be read, both charts are emptied and the error is shown.
+     */
+    @FXML
+    public void onShowStatistics() {
+        try {
+            List<StatusCount> statuses = reportService.requestStatusCounts(user.getId());
+            List<MonthlyFriendships> months = reportService.friendshipsPerMonth(user.getId());
+
+            long totalRequests = statuses.stream().mapToLong(StatusCount::count).sum();
+
+            statusChart.setData(totalRequests == 0
+                    ? FXCollections.observableArrayList()
+                    : FXCollections.observableArrayList(statuses.stream()
+                            .map(s -> new PieChart.Data(s.status() + " (" + s.count() + ")", s.count()))
+                            .toList()));
+
+            XYChart.Series<String, Number> series = new XYChart.Series<>();
+            series.getData().setAll(months.stream()
+                    .map(m -> new XYChart.Data<String, Number>(m.month().format(MONTH_FORMAT), m.count()))
+                    .toList());
+            monthsChart.getData().setAll(List.of(series));
+
+            long busiestMonth = months.stream().mapToLong(MonthlyFriendships::count).max().orElse(0);
+            monthsCountAxis.setUpperBound(busiestMonth + 1);
+
+            // at most about 10 ticks, so a busy month does not crowd the axis
+            monthsCountAxis.setTickUnit(Math.max(1, (busiestMonth + 9) / 10));
+
+            if (totalRequests == 0 && months.isEmpty()) {
+                MessageAlert.showMessage(getWindow(), Alert.AlertType.INFORMATION, "No statistics",
+                        "This user has no friend requests and no friendships yet.");
+            }
+        }
+        catch (ValidationException | RepositoryException | IllegalArgumentException e){
+            statusChart.getData().clear();
+            monthsChart.getData().clear();
             MessageAlert.showErrorMessage(getWindow(), e.getMessage());
         }
     }
