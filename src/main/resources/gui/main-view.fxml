@@ -46,7 +46,11 @@
     <!-- right: the current user (the one selected in the table) -->
     <VBox alignment="TOP_CENTER" spacing="10" prefWidth="420">
         <Label fx:id="currentUserLabel" styleClass="subtitle"/>
-        <Button text="Send friend request..." styleClass="primary" onAction="#onSendRequest"/>
+
+        <HBox alignment="CENTER" spacing="10">
+            <Button text="Send friend request..." styleClass="primary" onAction="#onSendRequest"/>
+            <Button text="Reports..." onAction="#onOpenReports"/>
+        </HBox>
 
         <Label text="Friends" styleClass="subtitle"/>
         <TableView fx:id="friendsTable" prefHeight="150" minHeight="100">

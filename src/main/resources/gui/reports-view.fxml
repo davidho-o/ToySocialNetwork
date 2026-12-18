@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.layout.VBox?>
+
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.Spinner?>
+<VBox xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+      fx:controller="gui.ReportsController"
+      stylesheets="@style.css"
+      spacing="10" prefWidth="750" prefHeight="500">
+
+    <padding>
+        <Insets top="15" right="15" bottom="15" left="15"/>
+    </padding>
+
+    <Label fx:id="titleLabel" styleClass="subtitle"/>
+
+    <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
+        <Tab text="History">
+            <VBox spacing="10">
+                <padding><Insets top="10" right="10" bottom="10" left="10"/></padding>
+
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <Label text="From:"/>
+                    <DatePicker fx:id="fromPicker"/>
+                    <Label text="To:"/>
+                    <DatePicker fx:id="toPicker"/>
+                    <Button text="Show" styleClass="primary" onAction="#onShowHistory"/>
+                </HBox>
+
+                <TableView fx:id="historyTable" VBox.vgrow="ALWAYS">
+                    <columns>
+                        <TableColumn fx:id="historyDateColumn" text="Date" prefWidth="150"/>
+                        <TableColumn fx:id="historyTypeColumn"   text="Type"   prefWidth="150"/>
+                        <TableColumn fx:id="historyUserColumn"   text="With"   prefWidth="200"/>
+                        <TableColumn fx:id="historyStatusColumn" text="Status" prefWidth="110"/>
+                    </columns>
+                </TableView>
+            </VBox>
+        </Tab>
+        <Tab text="Top users">
+            <VBox spacing="10">
+                <padding><Insets top="10" right="10" bottom="10" left="10"/></padding>
+
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <Label text="N:"/>
+                    <Spinner fx:id="topSpinner" prefWidth="90"/>
+                    <Button text="Show" styleClass="primary" onAction="#onShowTopUsers"/>
+                </HBox>
+
+                <TableView fx:id="topTable" VBox.vgrow="ALWAYS">
+                    <columns>
+                        <TableColumn fx:id="topNameColumn"    text="User"    prefWidth="300"/>
+                        <TableColumn fx:id="topFriendsColumn" text="Friends" prefWidth="120"/>
+                    </columns>
+                </TableView>
+            </VBox>
+        </Tab>
+        <Tab text="Suggestions">     <Label text="R3 vine aici"/> </Tab>
+        <Tab text="Statistics">      <Label text="R4 vine aici"/> </Tab>
+    </TabPane>
+</VBox>

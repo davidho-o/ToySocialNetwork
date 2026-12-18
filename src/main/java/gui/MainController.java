@@ -31,7 +31,7 @@ import service.FriendRequestService;
  * and lets the user add, edit (in a separate window) and delete (after a confirmation) users.
  * The user selected in the table is the current user: on the right, the window shows the friends
  * of the current user (one page at a time) and the friend requests they received, which can be accepted
- * or rejected, and lets the current user send a friend request (in a separate window).
+ * or rejected, and lets the current user send a friend request and see their reports (each in a separate window).
  * It receives the services through {@link #setServices(UserService, FriendshipService,FriendRequestService, ReportService, int)},
  * uses only the services (never the repositories or SQL), and observes them,
  * so everything shown is reloaded every time the users, the friendships or the friend requests change.
@@ -515,5 +515,40 @@ public class MainController implements Observer<EntityChangeEvent> {
      */
     private Window getWindow() {
         return usersTable.getScene().getWindow();
+    }
+
+    /**
+     * Handles the click on the "Reports..." button: opens the reports window ("reports-view.fxml")
+     * as a modal window above the main window, with the reports computed for the current user.
+     * If there is no current user, a warning is shown instead. If the window cannot be loaded,
+     * an error message is shown and the window is not opened.
+     */
+    @FXML
+    private void onOpenReports() {
+        if (currentUser == null) {
+            MessageAlert.showMessage(getWindow(), Alert.AlertType.WARNING, "No user selected",
+                    "Select in the table the user who you want to see the reports on.");
+            return;
+        }
+
+        try {
+            FXMLLoader loader = new FXMLLoader(MainController.class.getResource("reports-view.fxml"));
+            Scene scene = new Scene(loader.load());
+
+            Stage dialogStage = new Stage();
+            dialogStage.setTitle("Reports");
+            dialogStage.initModality(Modality.WINDOW_MODAL);
+            dialogStage.initOwner(getWindow());
+            dialogStage.setScene(scene);
+
+            ReportsController controller = loader.getController();
+            controller.setService(reportService,currentUser);
+
+            dialogStage.show();
+        } catch (IOException e) {
+            MessageAlert.showErrorMessage(getWindow(), "The request window could not be opened: " + e.getMessage());
+        }catch (ValidationException | RepositoryException | IllegalArgumentException e) {
+            MessageAlert.showErrorMessage(getWindow(), e.getMessage());
+        }
     }
 }
