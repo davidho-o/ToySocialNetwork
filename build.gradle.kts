@@ -32,3 +32,7 @@ application {
 }
 
 tasks.test { useJUnitPlatform() }
+
+tasks.javadoc {
+    (options as CoreJavadocOptions).addStringOption("-show-packages", "all")
+}
