@@ -14,11 +14,11 @@ import java.util.List;
  * Database repository implementation for managing {@link User} entities
  * using JDBC connection parameters.
  */
-public class UserDBRepository implements PagingRepository<Long, User>{
+public class UserDBRepository implements UserRepository{
     private final Validator<User> validator;
     private final String url;
-    private final String username;
-    private final String password;
+    private final String userDB;
+    private final String passwordDB;
 
     /**
      * Instantiates a new User database repository with the specified database connection credentials and validator.
@@ -31,8 +31,8 @@ public class UserDBRepository implements PagingRepository<Long, User>{
     public UserDBRepository(Validator<User> validator, String url, String user, String password) {
         this.validator = validator;
         this.url = url;
-        this.username = user;
-        this.password = password;
+        this.userDB = user;
+        this.passwordDB = password;
     }
 
     /**
@@ -49,9 +49,9 @@ public class UserDBRepository implements PagingRepository<Long, User>{
             throw new IllegalArgumentException("Id must not be null!");
         }
 
-        String sql = "SELECT id, first_name,last_name FROM users WHERE id=?";
+        String sql = "SELECT id, first_name,last_name,username FROM users WHERE id=?";
 
-        try(Connection connection = DriverManager.getConnection(url,username,password);
+        try(Connection connection = DriverManager.getConnection(url,userDB,passwordDB);
             PreparedStatement statement = connection.prepareStatement(sql)){
 
             statement.setLong(1, id);
@@ -60,7 +60,7 @@ public class UserDBRepository implements PagingRepository<Long, User>{
                 if (!result.next()) {
                     return Optional.empty();
                 }
-                return Optional.of(extractUser(result));
+                return Optional.of(extractUser(result, false));
             }
         }catch (SQLException e){
             throw RepositoryException.fromSQLException("load the user", e);
@@ -75,16 +75,16 @@ public class UserDBRepository implements PagingRepository<Long, User>{
      */
     @Override
     public Iterable<User> findAll() {
-        String sql = "SELECT id,first_name,last_name FROM users ORDER BY id";
+        String sql = "SELECT id,first_name,last_name, username FROM users ORDER BY id";
 
-        try(Connection connection = DriverManager.getConnection(url,username,password);
+        try(Connection connection = DriverManager.getConnection(url,userDB,passwordDB);
             PreparedStatement statement = connection.prepareStatement(sql);
             ResultSet resultSet = statement.executeQuery()){
 
             List<User> users = new ArrayList<>();
 
             while(resultSet.next()){
-                users.add(extractUser(resultSet));
+                users.add(extractUser(resultSet, false));
             }
 
             return users;
@@ -108,13 +108,15 @@ public class UserDBRepository implements PagingRepository<Long, User>{
 
         validator.validate(entity);
 
-        String sql = "INSERT into users(first_name,last_name) VALUES(?,?) ";
+        String sql = "INSERT into users(first_name,last_name,username,password) VALUES(?,?,?,?) ";
 
-        try(Connection connection = DriverManager.getConnection(url,username,password);
+        try(Connection connection = DriverManager.getConnection(url,userDB,passwordDB);
             PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)){
 
             statement.setString(1,entity.getFirstName());
             statement.setString(2,entity.getLastName());
+            statement.setString(3,entity.getUsername());
+            statement.setString(4,entity.getPassword());
 
             statement.executeUpdate();
 
@@ -143,16 +145,16 @@ public class UserDBRepository implements PagingRepository<Long, User>{
     public Optional<User> delete(Long id) {
         if(id==null) throw new IllegalArgumentException("ID must not be null!"); // safety net
 
-        String sql = "DELETE FROM users WHERE id=? RETURNING id, first_name, last_name";
+        String sql = "DELETE FROM users WHERE id=? RETURNING id, first_name, last_name, username";
 
-        try(Connection connection = DriverManager.getConnection(url,username,password);
+        try(Connection connection = DriverManager.getConnection(url,userDB,passwordDB);
             PreparedStatement statement = connection.prepareStatement(sql)){
 
             statement.setLong(1,id);
 
             try(ResultSet resultSet = statement.executeQuery()){
                 if(!resultSet.next()) return Optional.empty();
-                User u = extractUser(resultSet);
+                User u = extractUser(resultSet, false);
                 return Optional.of(u);
             }
 
@@ -183,7 +185,7 @@ public class UserDBRepository implements PagingRepository<Long, User>{
 
         String sql = "UPDATE users SET first_name = ?, last_name = ? WHERE id = ?";
 
-        try (Connection connection = DriverManager.getConnection(url, username, password);
+        try (Connection connection = DriverManager.getConnection(url, userDB, passwordDB);
              PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setString(1, entity.getFirstName());
@@ -205,15 +207,18 @@ public class UserDBRepository implements PagingRepository<Long, User>{
      * Builds a {@link User} from the current row of the given result set.
      *
      * @param resultSet the result set positioned on a valid row
+     * @param withPassword true to also read the password hash (only for login), false to leave it null
      * @return the user built from the row
      * @throws SQLException if a column cannot be read
      */
-    private User extractUser(ResultSet resultSet) throws SQLException{
+    private User extractUser(ResultSet resultSet, boolean withPassword) throws SQLException{
         Long id = resultSet.getLong("id");
         String firstName = resultSet.getString("first_name");
         String lastName = resultSet.getString("last_name");
+        String username = resultSet.getString("username");
+        String password = withPassword ? resultSet.getString("password") : null;
 
-        return new User(id,firstName,lastName);
+        return new User(id, firstName, lastName, username, password);
     }
 
     /**
@@ -246,7 +251,7 @@ public class UserDBRepository implements PagingRepository<Long, User>{
      * @throws SQLException if the query fails
      */
     private List<User> findAllOnPage(Connection connection, Pageable pageable) throws SQLException{
-        String sql = "SELECT id, first_name, last_name FROM users ORDER BY id LIMIT ? OFFSET ?";
+        String sql = "SELECT id, first_name, last_name, username FROM users ORDER BY id LIMIT ? OFFSET ?";
 
         try(PreparedStatement statement = connection.prepareStatement(sql)){
             statement.setInt(1,pageable.getPageSize());
@@ -257,7 +262,7 @@ public class UserDBRepository implements PagingRepository<Long, User>{
             ResultSet resultSet = statement.executeQuery();
 
             while(resultSet.next()){
-                users.add(extractUser(resultSet));
+                users.add(extractUser(resultSet, false));
             }
 
             return users;
@@ -278,7 +283,7 @@ public class UserDBRepository implements PagingRepository<Long, User>{
     public Page<User> findAllOnPage(Pageable pageable) {
         if(pageable == null) throw new IllegalArgumentException("Pageable cannot be null!");
 
-        try(Connection connection = DriverManager.getConnection(url,username,password)){
+        try(Connection connection = DriverManager.getConnection(url,userDB,passwordDB)){
             int total = count(connection);
 
             List<User> users = findAllOnPage(connection, pageable);
@@ -286,6 +291,40 @@ public class UserDBRepository implements PagingRepository<Long, User>{
             return new Page<>(users, total);
         } catch (SQLException e) {
             throw RepositoryException.fromSQLException("load the page of users", e);
+        }
+    }
+
+    /**
+     * Finds the user with the given username in the database, with a single SELECT on the unique username column.
+     * This is the only query that also reads the password hash, because it is needed only to log in.
+     *
+     * @param username the username to look for, must not be null
+     *
+     * @return the user, with its password hash, or an empty Optional if no user has this username
+     * @throws IllegalArgumentException if username is null
+     * @throws RepositoryException      if the database cannot be accessed
+     */
+    @Override
+    public Optional<User> findByUsername(String username) {
+        if (username == null) {
+            throw new IllegalArgumentException("Username must not be null!");
+        }
+
+        String sql = "SELECT id, first_name, last_name, username, password FROM users WHERE username = ?";
+
+        try (Connection connection = DriverManager.getConnection(url, userDB, passwordDB);
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setString(1, username);
+
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    return Optional.empty();
+                }
+                return Optional.of(extractUser(result, true));
+            }
+        } catch (SQLException e) {
+            throw RepositoryException.fromSQLException("load the user by username", e);
         }
     }
 }
