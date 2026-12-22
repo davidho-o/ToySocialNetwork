@@ -95,7 +95,7 @@ public class ConsoleUI {
     /* USERS */
 
     /**
-     * Handles user input for adding a new user and invokes the user service.
+     * Handles user input for adding a new user (names, username and password) and invokes the user service.
      */
     private void uiAddUser() {
         try {
@@ -104,8 +104,13 @@ public class ConsoleUI {
             System.out.print("Last name: ");
             String lastName = scanner.nextLine().trim();
 
-            User user = new User(firstName, lastName);
-            userService.addUser(user);
+            System.out.print("Username: ");
+            String username = scanner.nextLine().trim();
+            System.out.print("Password: ");
+            String rawPassword = scanner.nextLine();
+
+            User user = new User(null, firstName, lastName, username, null);
+            userService.addUser(user, rawPassword);
             System.out.println("User added successfully! ID: " + user.getId());
         } catch (ValidationException | IllegalArgumentException e) {
             System.out.println("Error: " + e.getMessage());

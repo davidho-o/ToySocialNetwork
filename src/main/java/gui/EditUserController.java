@@ -3,10 +3,14 @@ package gui;
 import domain.User;
 import domain.validators.ValidationException;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
 import repository.RepositoryException;
 import service.UserService;
+
 
 /**
  * Controller of the window used both to add a new user and to edit an existing one ("edit-user-view.fxml").
@@ -20,6 +24,15 @@ public class EditUserController {
     private TextField firstNameField;
     @FXML
     private TextField lastNameField;
+
+    @FXML
+    private Label usernameLabel;
+    @FXML
+    private TextField usernameField;
+    @FXML
+    private Label passwordLabel;
+    @FXML
+    private PasswordField passwordField;
 
     private UserService userService;
     private Stage stage;
@@ -35,7 +48,8 @@ public class EditUserController {
 
     /**
      * Gives the controller the service, its own window and the user to edit.
-     * When a user is given, its names are shown in the text fields so they can be changed.
+     * When a user is given, its names are shown in the text fields so they can be changed,
+     * and the username and password fields are hidden, because they are used only to create an account.
      * Must be called after the FXML file is loaded, because the controller is created by the FXMLLoader.
      *
      * @param userService the service used to save the user (the same one the main window observes)
@@ -50,14 +64,27 @@ public class EditUserController {
         if (user != null) {
             firstNameField.setText(user.getFirstName());
             lastNameField.setText(user.getLastName());
+            hide(usernameLabel, usernameField, passwordLabel, passwordField);
         }
     }
 
     /**
-     * Handles the click on the "Save" button (or the Enter key): adds a new user, or updates the edited one
-     * with the names from the text fields, then closes the window.
-     * If the names are not valid or the user cannot be saved, an error message is shown
-     * and the window stays open, so the names can be corrected.
+     * Hides the given controls and removes them from the layout, so they do not take up space.
+     *
+     * @param nodes the controls to hide
+     */
+    private void hide(Node... nodes) {
+        for (Node node : nodes) {
+            node.setVisible(false);
+            node.setManaged(false);
+        }
+    }
+
+    /**
+     * Handles the click on the "Save" button (or the Enter key): creates the account of a new user,
+     * or updates the names of the edited one, then closes the window.
+     * If the data is not valid or the user cannot be saved, an error message is shown
+     * and the window stays open, so the data can be corrected.
      */
     @FXML
     private void onSave() {
@@ -66,7 +93,9 @@ public class EditUserController {
 
         try {
             if (user == null) {
-                userService.addUser(new User(firstName, lastName));
+                String username = usernameField.getText().trim();
+                String rawPassword = passwordField.getText();
+                userService.addUser(new User(null, firstName, lastName, username, null), rawPassword);
             } else {
                 userService.updateUser(new User(user.getId(), firstName, lastName));
             }

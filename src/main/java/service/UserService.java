@@ -13,6 +13,12 @@ import utils.observer.Observable;
 import utils.observer.Observer;
 import utils.paging.Page;
 import utils.paging.Pageable;
+import repository.UserRepository;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -71,17 +77,52 @@ public class UserService implements Observable<EntityChangeEvent> {
     }
 
     /**
-     * Adds and saves a new user entity to the repository.
+     * Creates the account of a new user and saves it to the repository.
+     * The password is hashed here, so the plain password never reaches the repository.
      * After the user is saved, the observers are notified with an ADD event.
      *
-     * @param user the user entity to be added
-     * @throws ValidationException if a user with the given ID already exists
+     * @param user        the user to be added, with the names and the username already set
+     * @param rawPassword the plain password chosen for the account
+     * @throws ValidationException if the username or the password does not respect the rules,
+     *                             the username is already taken, or the user is not valid
+     * @throws RepositoryException if the user repository cannot search by username (it is not the DATABASE one)
+     *                             or the user cannot be saved
      */
-    public void addUser(User user) {
-        userRepo.save(user).ifPresent(existing->{
-                throw new ValidationException("User " + existing + " already exists!");
+    public void addUser(User user, String rawPassword) {
+        validateCredentials(user.getUsername(), rawPassword);
+
+        if (userRepository().findByUsername(user.getUsername()).isPresent()) {
+            throw new ValidationException("The username " + user.getUsername() + " is already taken!");
+        }
+
+        user.setPassword(hashPassword(rawPassword));
+
+        userRepo.save(user).ifPresent(existing -> {
+            throw new ValidationException("User " + existing + " already exists!");
         });
         notifyObservers(new EntityChangeEvent(ChangeEventType.ADD, user));
+    }
+
+    /**
+     * Checks the format of the username and the length of the password, and collects all the problems
+     * in a single exception. These rules are not in the user validator, because that one is also used
+     * when a user is edited, and then the username and the password are not given.
+     *
+     * @param username    the username to check
+     * @param rawPassword the plain password to check
+     * @throws ValidationException if the username or the password does not respect the rules
+     */
+    private void validateCredentials(String username, String rawPassword) {
+        String message = "";
+        if (username == null || !username.matches("^[a-z0-9._-]{3,30}$")) {
+            message += "The username must have 3-30 characters: lowercase letters, digits, '.', '_' or '-'!\n";
+        }
+        if (rawPassword == null || rawPassword.length() < 4) {
+            message += "The password must have at least 4 characters!\n";
+        }
+        if (!message.isEmpty()) {
+            throw new ValidationException(message);
+        }
     }
 
     /**
@@ -163,6 +204,60 @@ public class UserService implements Observable<EntityChangeEvent> {
         }
 
         return pagingRepo.findAllOnPage(pageable);
+    }
+
+    /**
+     * Returns the user repository as one that can also search by username.
+     *
+     * @return the user repository of this service
+     * @throws RepositoryException if the user repository cannot search by username (it is not the DATABASE one)
+     */
+    private UserRepository userRepository() {
+        if (!(userRepo instanceof UserRepository repository)) {
+            throw new RepositoryException("Login is only available for the DATABASE repository!");
+        }
+        return repository;
+    }
+
+    /**
+     * Computes the SHA-256 hash of a password, in the same format as the one stored in the database.
+     *
+     * @param rawPassword the plain password
+     * @return the hash, as 64 lowercase hexadecimal characters
+     */
+    private String hashPassword(String rawPassword) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(rawPassword.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is not available", e);
+        }
+    }
+
+    /**
+     * Checks the username and the password of a user who wants to log in.
+     * The error message is the same for an unknown username and for a wrong password,
+     * so it does not reveal which usernames exist.
+     *
+     * @param username    the username; the spaces around it are ignored
+     * @param rawPassword the plain password
+     * @return the authenticated user, without the password hash
+     * @throws ValidationException if a field is empty, or the username or the password is wrong
+     * @throws RepositoryException if the user repository cannot search by username (it is not the DATABASE one)
+     *                             or the database cannot be accessed
+     */
+    public User login(String username, String rawPassword) {
+        if (username == null || username.isBlank() || rawPassword == null || rawPassword.isEmpty()) {
+            throw new ValidationException("Username and password must not be empty!");
+        }
+
+        User user = userRepository().findByUsername(username.trim())
+                .filter(found -> found.getPassword().equals(hashPassword(rawPassword)))
+                .orElseThrow(() -> new ValidationException("Wrong username or password!"));
+
+        user.setPassword(null);   // the hash is no longer needed after the check
+        return user;
     }
 
 }

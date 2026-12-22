@@ -6,6 +6,7 @@
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.control.PasswordField?>
 
 <GridPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
           fx:controller="gui.EditUserController"
@@ -22,8 +23,14 @@
     <Label text="Last name:" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
     <TextField fx:id="lastNameField" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
 
+    <Label fx:id="usernameLabel" text="Username:" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+    <TextField fx:id="usernameField" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+
+    <Label fx:id="passwordLabel" text="Password:" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+    <PasswordField fx:id="passwordField" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+
     <HBox spacing="10" alignment="CENTER_RIGHT"
-          GridPane.rowIndex="2" GridPane.columnIndex="0" GridPane.columnSpan="2">
+          GridPane.rowIndex="4" GridPane.columnIndex="0" GridPane.columnSpan="2">
         <Button text="Save" defaultButton="true" onAction="#onSave"/>
         <Button text="Cancel" cancelButton="true" onAction="#onCancel"/>
     </HBox>
