@@ -2,9 +2,7 @@ package repository;
 
 import domain.Message;
 import domain.User;
-import domain.validators.MessageValidator;
 import domain.validators.Validator;
-import gui.MessageAlert;
 
 import java.sql.*;
 import java.time.LocalDateTime;
@@ -16,7 +14,7 @@ import java.util.*;
  * The database generates the ID and the date of every message.
  * Every SQL error is turned into a {@link RepositoryException} with a clear message.
  */
-public class MessageDBRepository implements Repository<Long, Message>, MessageRepository{
+public class MessageDBRepository implements MessageRepository{
 
     private final Validator<Message> validator;
     private final String url;
@@ -253,7 +251,7 @@ public class MessageDBRepository implements Repository<Long, Message>, MessageRe
      * @return the messages, each with all its receivers
      * @throws SQLException if a column cannot be read
      */
-    public List<Message> extractMessages(ResultSet resultSet) throws SQLException{
+    private List<Message> extractMessages(ResultSet resultSet) throws SQLException{
         Map<Long, Message> messages = new LinkedHashMap<>();
 
         while (resultSet.next()) {

@@ -1,9 +1,6 @@
 package repository;
 
-import domain.FriendRequest;
-import domain.Friendship;
-import domain.Tuple;
-import domain.User;
+import domain.*;
 import domain.validators.Validator;
 
 import java.io.IOException;
@@ -26,6 +23,7 @@ public class RepositoryFactory {
     private final Map<RepositoryType, Function<Validator<User>, Repository<Long, User>>> userRepoCreators;
     private final Map<RepositoryType, Function<Validator<Friendship>, Repository<Tuple<Long, Long>, Friendship>>> friendshipRepoCreators;
     private final Map<RepositoryType, Function<Validator<FriendRequest>, Repository<Long, FriendRequest>>> requestRepoCreators;
+    private final Map<RepositoryType, Function<Validator<Message>, MessageRepository>> messageRepoCreators;
 
     /**
      * Instantiates a new Repository factory and loads the configuration properties
@@ -68,6 +66,12 @@ public class RepositoryFactory {
         requestRepoCreators = new EnumMap<>(RepositoryType.class);
         requestRepoCreators.put(RepositoryType.MEMORY, validator -> new InMemoryRepository<>(validator, InMemoryRepository::nextLongId));
         requestRepoCreators.put(RepositoryType.DATABASE, validator -> new FriendRequestDBRepository(validator,
+                properties.getProperty("db.url"),
+                properties.getProperty("db.user"),
+                properties.getProperty("db.password")));
+
+        messageRepoCreators = new EnumMap<>(RepositoryType.class);
+        messageRepoCreators.put(RepositoryType.DATABASE, validator -> new MessageDBRepository(validator,
                 properties.getProperty("db.url"),
                 properties.getProperty("db.user"),
                 properties.getProperty("db.password")));
@@ -180,6 +184,24 @@ public class RepositoryFactory {
             throw new RepositoryException("There isn't any implementation for: " + type);
         }
 
+        return creator.apply(validator);
+    }
+
+    /**
+     * Creates the message repository for the type set in the configuration file.
+     * Only the DATABASE type is available for messages.
+     *
+     * @param validator the validator used by the repository before a message is saved
+     * @return the message repository, which can also load the conversation between two users
+     * @throws RepositoryException if the type is missing or unknown, or there is no message repository for it
+     */
+    public MessageRepository createMessageRepository(Validator<Message> validator) {
+        RepositoryType type = getRepositoryType();
+        Function<Validator<Message>, MessageRepository> creator = messageRepoCreators.get(type);
+
+        if (creator == null) {
+            throw new RepositoryException("There isn't any implementation for: " + type);
+        }
         return creator.apply(validator);
     }
 }
